@@ -1,6 +1,6 @@
 # SPEC 11 — Rediseño visual del mando táctil (Gamepad MK-II)
 
-> **Estado:** Aprobado · **Depende de:** SPEC 10 (`10-touch-controls-mobile.md` — componente `TouchControls`, contrato `TouchLayout`, layout del player en táctil) · **Fecha:** 2026-12-21
+> **Estado:** Implemented · **Depende de:** SPEC 10 (`10-touch-controls-mobile.md` — componente `TouchControls`, contrato `TouchLayout`, layout del player en táctil) · **Fecha:** 2026-12-21
 > **Objetivo:** Dar al mando virtual táctil el aspecto del Gamepad MK-II de `references/gamepad-assets/gamepad.html` (carcasa en vertical, cruceta de teclas separadas con gema central, A magenta y B cian sin rótulos) sin cambiar su comportamiento ni el contrato táctil.
 
 ## Scope
