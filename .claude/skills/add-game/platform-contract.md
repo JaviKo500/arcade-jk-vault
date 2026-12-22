@@ -51,7 +51,7 @@ type GameFactory = (
 ) => GameInstance;
 
 type TouchButton = "up" | "down" | "left" | "right" | "a" | "b";
-type TouchBinding = { code: string; label?: string }; // KeyboardEvent.code + rótulo bajo A/B
+type TouchBinding = { code: string; label?: string }; // KeyboardEvent.code + rótulo de A/B (no se pinta: solo va en el aria-label)
 type TouchLayout = Partial<Record<TouchButton, TouchBinding>>; // botón ausente = apagado
 ```
 
