@@ -39,7 +39,7 @@
 
 **Fuera de alcance (para futuros specs):**
 
-- Responsive del resto del sitio (nav, home, catálogo, detalle, leaderboard, about, auth). Va en la SPEC 11.
+- Responsive del resto del sitio (nav, home, catálogo, detalle, leaderboard, about, auth). Va en una spec futura.
 - Gestos nativos por juego: deslizar, arrastrar la pala o joystick analógico.
 - Más de 2 botones de acción.
 - Vibración (Vibration API) y sonido de los botones.
@@ -212,7 +212,7 @@ En `next.config.ts`, `allowedDevOrigins` es `DEV_ALLOWED_ORIGINS` partida por co
 - **No:** `user-scalable=no` en el viewport global. Rompe la accesibilidad del resto del sitio.
 - **No:** bloquear la orientación (`screen.orientation.lock`). Se soportan las dos orientaciones con layouts propios.
 - **Sí:** `allowedDevOrigins` desde `DEV_ALLOWED_ORIGINS`. La IP de la LAN cambia según la red y la máquina, y no debe quedar fija en el código versionado.
-- **Sí:** separar el responsive del resto del sitio en la SPEC 11, porque son 7 páginas que no tienen que ver con el juego táctil.
+- **Sí:** separar el responsive del resto del sitio en una spec futura, porque son 7 páginas que no tienen que ver con el juego táctil.
 
 ## Risks
 
@@ -227,7 +227,7 @@ En `next.config.ts`, `allowedDevOrigins` es `DEV_ALLOWED_ORIGINS` partida por co
 
 ## What is **not** in this spec
 
-- Responsive del resto del sitio (SPEC 11).
+- Responsive del resto del sitio (una spec futura).
 - Gestos nativos por juego, joystick analógico y más de 2 botones.
 - Vibración y sonido de los botones.
 - Bloqueo de orientación y Gamepad API.
