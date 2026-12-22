@@ -18,6 +18,14 @@ const BUTTON_NAMES: Record<TouchButton, string> = {
   b: "B",
 };
 
+/** Flecha de cada tecla de la cruceta, en un viewBox de 24×24. */
+const ARROW_PATHS: Partial<Record<TouchButton, string>> = {
+  up: "M12 4 L20 16 L4 16 Z",
+  right: "M8 4 L20 12 L8 20 Z",
+  down: "M4 8 L20 8 L12 20 Z",
+  left: "M16 4 L16 20 L4 12 Z",
+};
+
 /** `KeyboardEvent.key` equivalente, por si algún motor lo lee además de `code`. */
 function keyFor(code: string): string {
   if (code === "Space") return " ";
@@ -52,6 +60,7 @@ type TouchControlsProps = {
 
 /**
  * Mando virtual común: cruceta a la izquierda y pulsadores A/B a la derecha.
+ * Los rótulos de A/B (`label`) no se pintan: solo van en el `aria-label`.
  * Cada botón envía `keydown`/`keyup` sintéticos a `window` con el `code` de
  * `layout`; los motores siguen escuchando el teclado como siempre.
  */
@@ -149,8 +158,6 @@ export function TouchControls({ layout, disabled }: TouchControlsProps) {
   const stateClass = (button: TouchButton) =>
     !layout[button] ? " off" : pressed.has(button) ? " on" : "";
 
-  const lit = DPAD.find((button) => pressed.has(button));
-
   return (
     <div
       className={`touch-controls${disabled ? " disabled" : ""}`}
@@ -158,7 +165,7 @@ export function TouchControls({ layout, disabled }: TouchControlsProps) {
       aria-label="Mando virtual"
       onContextMenu={(event) => event.preventDefault()}
     >
-      <div className="tc-dpad" data-lit={lit}>
+      <div className="tc-dpad">
         {DPAD.map((button) => (
           <button
             key={button}
@@ -169,35 +176,36 @@ export function TouchControls({ layout, disabled }: TouchControlsProps) {
             aria-disabled={!layout[button] || disabled}
             {...handlers(button)}
           >
-            <span className="tc-chevron" aria-hidden="true" />
+            <svg className="tc-arrow" viewBox="0 0 24 24" aria-hidden="true">
+              <path d={ARROW_PATHS[button]} fill="currentColor" />
+            </svg>
           </button>
         ))}
-        <span className="tc-hub" aria-hidden="true" />
+        <span className="tc-hub" aria-hidden="true">
+          <span className="tc-gem" />
+        </span>
       </div>
 
       <div className="tc-face">
         {(["b", "a"] as const).map((button) => (
-          <div key={button} className={`tc-cell tc-cell-${button}`}>
-            <button
-              type="button"
-              tabIndex={-1}
-              className={`tc-push tc-${button}${stateClass(button)}`}
-              aria-label={
-                layout[button]?.label
-                  ? `${BUTTON_NAMES[button]}: ${layout[button]?.label}`
-                  : BUTTON_NAMES[button]
-              }
-              aria-disabled={!layout[button] || disabled}
-              {...handlers(button)}
-            >
-              <span className="tc-cap" aria-hidden="true">
-                {BUTTON_NAMES[button]}
-              </span>
-            </button>
-            <span className="tc-label" aria-hidden="true">
-              {layout[button]?.label ?? "—"}
+          <button
+            key={button}
+            type="button"
+            tabIndex={-1}
+            className={`tc-push tc-${button}${stateClass(button)}`}
+            aria-label={
+              layout[button]?.label
+                ? `${BUTTON_NAMES[button]}: ${layout[button]?.label}`
+                : BUTTON_NAMES[button]
+            }
+            aria-disabled={!layout[button] || disabled}
+            {...handlers(button)}
+          >
+            <span className="tc-ring" aria-hidden="true" />
+            <span className="tc-cap" aria-hidden="true">
+              {BUTTON_NAMES[button]}
             </span>
-          </div>
+          </button>
         ))}
       </div>
     </div>
