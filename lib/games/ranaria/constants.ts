@@ -31,9 +31,9 @@ export const INITIAL_LIVES = 3;
 export const START_COL = 8;
 export const JUMP_DURATION = 0.12; // s
 export const DEAD_DURATION = 0.8; // s
-export const BASE_TIME = 15; // s por rana en el nivel 1
+export const BASE_TIME = 25; // s por rana en el nivel 1
 export const TIME_STEP = 1; // s menos por nivel
-export const MIN_TIME = 8; // s
+export const MIN_TIME = 12; // s
 export const LEVEL_SPEED_FACTOR = 1.15; // +15 % por nivel
 export const MAX_SPEED_FACTOR = 2.5;
 export const POINTS_PER_ROW = 10;
@@ -239,8 +239,8 @@ export const SKINS: Record<SkinId, RanariaPalette> = {
     glass: "#e6e9ff",
     log: "#a8662c",
     logLine: "#5e3413",
-    pad: "#1fbf6a",
-    padDetail: "#0b6b38",
+    pad: "#128f52",
+    padDetail: "#06401f",
     frog: "#00ff88",
     frogEye: "#ffffff",
     frogPupil: "#0a0a0f",

@@ -19,7 +19,7 @@ Decisiones acordadas al implementar. **Donde contradigan al resto de la spec, ma
 - **Plataformas que se hunden:** nenúfares en lugar de tortugas (filas 3 y 6, grupos alternos), 3 s visibles (los últimos 0,6 s avisan) y 1,5 s hundidos.
 - **Río:** sobre una plataforma la rana se desplaza con ella (posición horizontal fraccionaria); al volver a tierra se ajusta a la rejilla. El nido se decide por el centro de la rana.
 - **Puntuación:** +10 por fila nueva hacia arriba por viaje de la rana (no se repite tras morir), +50 por nido más `segundos_restantes × 10`, +200 por ronda.
-- **Dificultad:** 15 s por rana en el nivel 1, −1 s por nivel, mínimo 8 s. Velocidades en celdas/s (carretera 1,3–2,6; río 1,0–1,8), +15 % por nivel con tope ×2,5.
+- **Dificultad:** 25 s por rana en el nivel 1, −1 s por nivel, mínimo 12 s (los 15 s originales dejaban entre 0 y 5 s de margen a un bot). Velocidades en celdas/s (carretera 1,3–2,6; río 1,0–1,8), +15 % por nivel con tope ×2,5.
 - **Entrada:** flechas o WASD, un salto por pulsación; Espacio empieza. P/Esc pausan a través de la plataforma (`onPauseChange`). Mando táctil declarado en el registro.
 
 ---
