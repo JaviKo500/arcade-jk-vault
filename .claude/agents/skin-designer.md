@@ -97,6 +97,7 @@ Amplíalo de forma **retrocompatible** (los juegos sin skins siguen funcionando 
 - En `lib/games/<id>/constants.ts`: `type <Name>Palette = { … }` con un campo por rol del inventario, `SKINS: Record<SkinId, <Name>Palette>` y `DEFAULT_SKIN: SkinId = "classic"`. `classic` = valores actuales exactos (salvo correcciones de contraste anotadas). Puedes mantener `COLORS` como alias de `SKINS.classic` si simplifica el cambio.
 - En `engine.ts` (y `entities.ts` si pinta): todos los colores salen de la paleta activa; ningún color literal fuera de `SKINS`. Implementa `setSkin` cambiando la paleta activa en caliente.
 - Cada skin define también su glow (`shadowBlur`) y, si aplica, el fondo del canvas.
+- Los brillos se dibujan con `createGlowCache()` y `drawGlowText()` de `lib/games/glow-cache.ts`. Nunca asignes `shadowBlur` en un motor, y `setSkin` debe llamar a `glows.clear()`. Ver la sección "Brillos" de `.claude/skills/add-game/platform-contract.md`.
 - Identificadores en inglés; textos visibles (nombres de skin en el selector: "CLÁSICO", "NEÓN", "RETRO") en español.
 
 ### Reglas de implementación

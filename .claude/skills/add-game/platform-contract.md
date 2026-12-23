@@ -68,16 +68,46 @@ type TouchLayout = Partial<Record<TouchButton, TouchBinding>>; // botón ausente
 - Fuente del canvas: CSS variable `--font-press-start-2p`, con fallback `monospace`.
 - En el canvas **no** se dibuja score, vidas, nivel ni overlay "GAME OVER": eso lo muestra la plataforma. Solo se dibujan indicadores propios de la mecánica (por ejemplo, el `3x` del power-up de ASTEROIDS).
 - Resolución lógica fija; el CSS escala el canvas.
+- Los brillos se dibujan con `createGlowCache()`. **Nunca** se asigna `shadowBlur` en el motor: recalcularlo en cada frame es caro (ver "Brillos").
 
 ### Paleta neón de referencia — `lib/games/asteroids/constants.ts` (`SKINS.classic`, alias `COLORS`)
 
 `background #0a0a0f` · cyan `#00f5ff` · magenta `#ff006e` · amarillo `#f5ff00` · verde `#00ff88` · texto `#e6e9ff` · texto tenue `#8a8fb5`. La paleta va en constantes del motor, no se lee de CSS en tiempo de ejecución.
 
+### Brillos (SPEC 12) — `lib/games/glow-cache.ts`
+
+Cada figura con resplandor se pinta una vez en un canvas auxiliar (sprite) y después se copia con `drawImage`.
+
+```ts
+const glows = createGlowCache(); // una por instancia de motor
+
+glows.draw(
+  ctx,
+  { key: `car:${w}:${color}`, w, h, color, blur: 8 * colors.glow },
+  x,
+  y,
+  (g) => {
+    // Figura con origen en (0, 0); la sombra ya está aplicada
+    g.fillStyle = color;
+    g.fillRect(0, 0, w, h);
+  },
+);
+```
+
+- `key` identifica todo lo que cambia el dibujo: figura, color, tamaño y fase. La posición y la rotación no: se aplican al dibujar.
+- La figura debe caber en `w` × `h`. La caché añade el margen del resplandor.
+- Un valor que cambia en cada frame (latido, estiramiento, largo) se redondea a pocos pasos. Si no, se crea un sprite por frame y se pierde la ventaja.
+- `glowOnly: true` guarda solo el resplandor y pinta la figura en vivo encima. Úsalo en líneas finas que giran o textos que se mueven: como imagen salen borrosos. Ver `asteroids`.
+- Los textos con brillo usan `drawGlowText(glows, ctx, { value, size, fontFamily, color, blur, align, baseline }, x, y)`. `glowColor` permite un resplandor de otro color.
+- Las partes sin sombra (rellenos, detalles, ojos) se dibujan aparte, directamente en `ctx`.
+- `setSkin` y `destroy` llaman a `glows.clear()`.
+- Con `blur` 0 (skin `retro`) se pinta directamente, sin sprite. La caché guarda `MAX_GLOW_SPRITES` (128) y descarta el que lleva más tiempo sin usarse.
+
 ### Skins (opcional, retrocompatible) — referencia: `asteroids`
 
 - `lib/games/types.ts`: `SkinId = "classic" | "neon" | "retro"`, `GameInstance.setSkin?(skin)` y `GameEngine.skins?: readonly SkinId[]`.
-- `lib/games/<id>/constants.ts`: `type <Name>Palette` (un campo por rol pintado + `glow`, multiplicador de todos los `shadowBlur`; `0` = sin glow), `SKINS: Record<SkinId, <Name>Palette>` y `DEFAULT_SKIN = "classic"`. `classic` = paleta original exacta.
-- `engine.ts`: `let colors = SKINS[DEFAULT_SKIN]`; todo el render lee de `colors` (ningún color literal fuera de `SKINS`); `setSkin` solo reasigna `colors` (no reinicia, no toca la puntuación ni dispara callbacks).
+- `lib/games/<id>/constants.ts`: `type <Name>Palette` (un campo por rol pintado + `glow`, multiplicador del `blur` de todos los brillos; `0` = sin glow), `SKINS: Record<SkinId, <Name>Palette>` y `DEFAULT_SKIN = "classic"`. `classic` = paleta original exacta.
+- `engine.ts`: `let colors = SKINS[DEFAULT_SKIN]`; todo el render lee de `colors` (ningún color literal fuera de `SKINS`); `setSkin` solo reasigna `colors` y llama a `glows.clear()` (no reinicia, no toca la puntuación ni dispara callbacks).
 - `lib/games/registry.ts`: `{ factory, skins: ["classic", "neon", "retro"] }`.
 - `GamePlayer` muestra el selector `.skin-picker` (botones CLÁSICO / NEÓN / RETRO) entre el HUD y el CRT solo si el motor declara `skins`. La elección se guarda con `lib/skin-preference.ts` en `localStorage` (`arcade-vault:skin:<gameId>`) y se restaura en `onInstance` al montar el motor; valor ausente o no declarado → `classic`.
 - Cada skin debe pasar contraste WCAG sobre su fondo y sobre `--bg`: ≥ 3:1 elementos de juego, ≥ 4.5:1 texto en canvas. Lo verifica el subagente `skin-designer`.
@@ -94,7 +124,8 @@ type TouchLayout = Partial<Record<TouchButton, TouchBinding>>; // botón ausente
 - `GameCanvas` renderiza `<canvas className="game-canvas" width={800} height={600} />`, crea la instancia en un `useEffect` que depende de `[factory, touch]` (prop `touch` → `factory(canvas, callbacks, { touch })`; si cambia al hidratar, el motor se recrea en la pantalla de inicio), llama a `start()` y a `destroy()` en el cleanup. Los callbacks viven en refs.
 - `.game-canvas` en `app/globals.css`: `width: 100%; height: auto; aspect-ratio: 4 / 3`.
 - `GamePlayer` elige motor con `GAME_ENGINES[game.id]`. Sin motor, usa la simulación (intervalo de puntos y `.game-arena`).
-- HUD React: Jugador, Puntuación, **Vidas** (`♥` repetido) y Nivel. Botones PAUSA/REANUDAR, FIN y SALIR.
+- HUD React (`components/player-hud.tsx`): Jugador, Puntuación, **Vidas** (`♥` repetido) y Nivel. Botones PAUSA/REANUDAR, FIN y SALIR. El selector de skins está en `components/skin-picker.tsx`.
+- `PlayerHud`, `SkinPicker`, `GameCanvas` y `TouchControls` llevan `memo`, y `GamePlayer` les pasa callbacks estables (`useCallback`/`useMemo`). Un cambio de puntuación, vidas o nivel solo vuelve a renderizar el HUD: no pasarles funciones u objetos creados en el render.
 - `onGameOver` abre el modal "FIN DEL JUEGO" y llama a `setInputEnabled(false)`. **GUARDAR PUNTUACIÓN** llama a `insertScore({ gameId, playerName: normalizePlayerName(name), score })` de `lib/data/scores-client.ts`. **JUGAR DE NUEVO** llama a `restart()` y `setInputEnabled(true)`.
 
 ## 3. Supabase
