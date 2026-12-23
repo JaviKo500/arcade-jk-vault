@@ -10,12 +10,13 @@ Viewports: vertical 390×844 y 412×915 · horizontal 844×390 y 915×412 · tab
 
 ## Juegos (player táctil, `/games/<id>/play`)
 
-| ID              | Título        | Vertical | Horizontal | Tablet | Escritorio | Última revisión | Notas                    |
-| --------------- | ------------- | -------- | ---------- | ------ | ---------- | --------------- | ------------------------ |
-| `asteroids`     | ASTEROIDS     | —        | —          | —      | —          | —               | Implementado por SPEC 10 |
-| `bloque-buster` | BLOQUE BUSTER | —        | —          | —      | —          | —               | Implementado por SPEC 10 |
-| `caida`         | CAÍDA         | —        | —          | —      | —          | —               | Implementado por SPEC 10 |
-| `serpentina`    | SERPENTINA    | —        | —          | —      | —          | —               | Implementado por SPEC 10 |
+| ID              | Título        | Vertical | Horizontal | Tablet | Escritorio | Última revisión | Notas                                                 |
+| --------------- | ------------- | -------- | ---------- | ------ | ---------- | --------------- | ----------------------------------------------------- |
+| `asteroids`     | ASTEROIDS     | —        | —          | —      | —          | —               | Implementado por SPEC 10                              |
+| `bloque-buster` | BLOQUE BUSTER | —        | —          | —      | —          | —               | Implementado por SPEC 10                              |
+| `caida`         | CAÍDA         | —        | —          | —      | —          | —               | Implementado por SPEC 10                              |
+| `serpentina`    | SERPENTINA    | —        | —          | —      | —          | —               | Implementado por SPEC 10                              |
+| `ranaria`       | RANARIA       | ✅       | ✅         | ✅     | ✅         | 2026-12-22      | Textos del canvas en táctil y modal de fin corregidos |
 
 ## Rutas (responsive del sitio)
 
@@ -27,6 +28,13 @@ Viewports: vertical 390×844 y 412×915 · horizontal 844×390 y 915×412 · tab
 | `/leaderboard` | —        | —          | —      | —          | —               |       |
 | `/about`       | —        | —          | —      | —          | —               |       |
 | `/auth`        | —        | —          | —      | —          | —               |       |
+
+## Notas (2026-12-22)
+
+- `ranaria`: revisado solo con emulación de Chromium, no en dispositivo real ni en iOS Safari.
+- El arreglo del modal "FIN DEL JUEGO" (`.is-touch .modal`) es común a todos los juegos con mando.
+- Pendiente en el player táctil común: los botones del HUD (30–33 px de alto) y del selector de skins (24–26 px) quedan por debajo de 44 px.
+- Pendiente en `serpentina`: en táctil sigue mostrando "FLECHAS O WASD PARA GIRAR" a 10 px lógicos.
 
 ## Notas (2026-12-21)
 

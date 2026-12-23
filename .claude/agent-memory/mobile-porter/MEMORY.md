@@ -17,4 +17,5 @@
 
 ## Revisiones
 
-- Ninguna todavía.
+- [ranaria](ranaria.md) — 2026-12-22, correcto tras corregir textos del canvas y modal de fin; pendientes del player común
+- [Emulación táctil](touch-emulation.md) — contexto `hasTouch`/`isMobile`, límite de ~60 s por llamada, probar el modal
