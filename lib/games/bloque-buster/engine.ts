@@ -5,6 +5,7 @@ import type {
   GameOptions,
   SkinId,
 } from "../types";
+import { createGlowCache, drawGlowText } from "../glow-cache";
 import {
   BALL_SIZE,
   DEFAULT_SKIN,
@@ -113,6 +114,8 @@ export const createBloqueBusterGame: GameFactory = (
 
   // Paleta activa; `setSkin` la cambia sin tocar el estado de la partida.
   let colors = SKINS[DEFAULT_SKIN];
+  // Resplandores precalculados de la paleta activa
+  const glows = createGlowCache();
 
   // ── Estado ──────────────────────────────────────────────────────────────────
   const state: EngineState = createInitialState();
@@ -281,17 +284,21 @@ export const createBloqueBusterGame: GameFactory = (
     color: string,
     glow = 0,
   ) {
-    ctx.save();
-    ctx.font = `${size}px ${fontFamily}`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = color;
-    if (glow) {
-      ctx.shadowColor = color;
-      ctx.shadowBlur = glow;
-    }
-    ctx.fillText(value, x, y);
-    ctx.restore();
+    drawGlowText(
+      glows,
+      ctx,
+      {
+        value,
+        size,
+        fontFamily,
+        color,
+        blur: glow,
+        align: "center",
+        baseline: "middle",
+      },
+      x,
+      y,
+    );
   }
 
   // Entre la última fila de bloques (y = 224) y la pala (y = 560)
@@ -308,10 +315,10 @@ export const createBloqueBusterGame: GameFactory = (
     ctx.fillStyle = colors.background;
     ctx.fillRect(0, 0, W, H);
 
-    for (const block of state.blocks) drawBlock(ctx, block, colors);
-    for (const exp of state.explosions) drawExplosion(ctx, exp, colors);
-    drawPaddle(ctx, state.paddle, colors);
-    drawBall(ctx, state.ball, colors);
+    for (const block of state.blocks) drawBlock(ctx, block, colors, glows);
+    for (const exp of state.explosions) drawExplosion(ctx, exp, colors, glows);
+    drawPaddle(ctx, state.paddle, colors, glows);
+    drawBall(ctx, state.ball, colors, glows);
 
     if (state.phase === "ready") drawStartScreen();
   }
@@ -450,6 +457,7 @@ export const createBloqueBusterGame: GameFactory = (
   function destroy() {
     destroyed = true;
     stopSounds();
+    glows.clear();
     if (rafId !== null) cancelAnimationFrame(rafId);
     rafId = null;
     window.removeEventListener("keydown", onKeyDown);
@@ -461,6 +469,7 @@ export const createBloqueBusterGame: GameFactory = (
   function setSkin(skin: SkinId) {
     // Solo cambia la paleta: el siguiente frame ya se dibuja con ella.
     colors = SKINS[skin] ?? SKINS[DEFAULT_SKIN];
+    glows.clear();
   }
 
   return {

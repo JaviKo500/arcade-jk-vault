@@ -1,3 +1,4 @@
+import type { GlowCache } from "../glow-cache";
 import {
   BALL_SIZE,
   BASE_BALL_VX,
@@ -50,17 +51,23 @@ export function drawPaddle(
   ctx: CanvasRenderingContext2D,
   paddle: Rect,
   colors: BloqueBusterPalette,
+  glows: GlowCache,
 ): void {
   const { x, y, w, h } = paddle;
   const r = h / 2;
-  ctx.save();
-  ctx.shadowColor = colors.paddle;
-  ctx.shadowBlur = 18 * colors.glow;
-  ctx.fillStyle = colors.paddle;
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
-  ctx.fill();
-  ctx.restore();
+  const color = colors.paddle;
+  glows.draw(
+    ctx,
+    { key: `paddle:${color}`, w, h, color, blur: 18 * colors.glow },
+    x,
+    y,
+    (g) => {
+      g.fillStyle = color;
+      g.beginPath();
+      g.roundRect(0, 0, w, h, r);
+      g.fill();
+    },
+  );
 
   // Línea central incandescente
   ctx.save();
@@ -74,18 +81,30 @@ export function drawBall(
   ctx: CanvasRenderingContext2D,
   ball: Rect,
   colors: BloqueBusterPalette,
+  glows: GlowCache,
 ): void {
   const cx = ball.x + ball.w / 2;
   const cy = ball.y + ball.h / 2;
   const r = ball.w / 2;
-  ctx.save();
-  ctx.shadowColor = colors.ballGlow;
-  ctx.shadowBlur = 14 * colors.glow;
-  ctx.fillStyle = colors.ball;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r - 1, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
+  const color = colors.ballGlow;
+  glows.draw(
+    ctx,
+    {
+      key: `ball:${colors.ball}:${color}`,
+      w: ball.w,
+      h: ball.h,
+      color,
+      blur: 14 * colors.glow,
+    },
+    ball.x,
+    ball.y,
+    (g) => {
+      g.fillStyle = colors.ball;
+      g.beginPath();
+      g.arc(r, r, r - 1, 0, Math.PI * 2);
+      g.fill();
+    },
+  );
 
   // Reflejo
   ctx.fillStyle = colors.highlight;
@@ -100,6 +119,7 @@ export function drawBlock(
   ctx: CanvasRenderingContext2D,
   block: Block,
   colors: BloqueBusterPalette,
+  glows: GlowCache,
 ): void {
   const color = colors.blocks[block.color];
   const x = block.x + 3;
@@ -122,15 +142,20 @@ export function drawBlock(
   ctx.globalAlpha = colors.blockFill;
   ctx.fillStyle = color;
   ctx.fillRect(x, y, w, h);
-
-  // Tubo luminoso
-  ctx.globalAlpha = 1;
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 10 * colors.glow;
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
   ctx.restore();
+
+  // Tubo luminoso: lo único del bloque con resplandor
+  glows.draw(
+    ctx,
+    { key: `block:${color}`, w, h, color, blur: 10 * colors.glow },
+    x,
+    y,
+    (g) => {
+      g.strokeStyle = color;
+      g.lineWidth = 2;
+      g.strokeRect(1, 1, w - 2, h - 2);
+    },
+  );
 
   // Filo de brillo superior
   ctx.save();
@@ -150,55 +175,80 @@ const SHARDS: readonly [number, number][] = [
   [-1, 0.6],
 ];
 
+// Lo que sobresalen del bloque la onda y las esquirlas en su fase más lejana.
+const EXPLOSION_OVERFLOW_X = 40;
+const EXPLOSION_OVERFLOW_Y = 20;
+
 // 4 fases en EXPLOSION_DURATION, como los 4 frames del original:
 // 0 destello · 1 onda + esquirlas · 2 esquirlas lejos · 3 chispas.
 export function drawExplosion(
   ctx: CanvasRenderingContext2D,
   explosion: Explosion,
   colors: BloqueBusterPalette,
+  glows: GlowCache,
 ): void {
   const color = colors.blocks[explosion.color];
   const phase = Math.min(
     Math.floor((explosion.elapsed / EXPLOSION_DURATION) * 4),
     3,
   );
-  const { x, y, w, h } = explosion;
+  const { w, h } = explosion;
+  // Un sprite por color y fase, con sitio para lo que sale del bloque
+  glows.draw(
+    ctx,
+    {
+      key: `explosion:${phase}:${color}`,
+      w: w + EXPLOSION_OVERFLOW_X * 2,
+      h: h + EXPLOSION_OVERFLOW_Y * 2,
+      color,
+      blur: 16 * colors.glow,
+    },
+    explosion.x - EXPLOSION_OVERFLOW_X,
+    explosion.y - EXPLOSION_OVERFLOW_Y,
+    (g) => paintExplosion(g, phase, w, h, color, colors.highlight),
+  );
+}
+
+function paintExplosion(
+  g: CanvasRenderingContext2D,
+  phase: number,
+  w: number,
+  h: number,
+  color: string,
+  highlight: string,
+): void {
+  const x = EXPLOSION_OVERFLOW_X;
+  const y = EXPLOSION_OVERFLOW_Y;
   const cx = x + w / 2;
   const cy = y + h / 2;
 
-  ctx.save();
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 16 * colors.glow;
-
   if (phase === 0) {
     // Destello: el bloque se enciende al blanco
-    ctx.fillStyle = color;
-    ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
-    ctx.globalAlpha = 0.8;
-    ctx.fillStyle = colors.highlight;
-    ctx.fillRect(x + 6, y + 6, w - 12, h - 12);
-    ctx.restore();
+    g.fillStyle = color;
+    g.fillRect(x + 1, y + 1, w - 2, h - 2);
+    g.globalAlpha = 0.8;
+    g.fillStyle = highlight;
+    g.fillRect(x + 6, y + 6, w - 12, h - 12);
     return;
   }
 
   // Onda: el contorno se expande y se apaga
   if (phase < 3) {
     const grow = phase * 5;
-    ctx.globalAlpha = phase === 1 ? 0.8 : 0.35;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x - grow, y - grow, w + grow * 2, h + grow * 2);
+    g.globalAlpha = phase === 1 ? 0.8 : 0.35;
+    g.strokeStyle = color;
+    g.lineWidth = 2;
+    g.strokeRect(x - grow, y - grow, w + grow * 2, h + grow * 2);
   }
 
   // Esquirlas que se alejan y se encogen hasta quedar en chispas
   const dist = [0, 14, 26, 36][phase];
   const size = [0, 6, 4, 3][phase];
-  ctx.globalAlpha = [1, 1, 0.75, 0.5][phase];
-  ctx.fillStyle = phase === 3 ? colors.highlight : color;
+  g.globalAlpha = [1, 1, 0.75, 0.5][phase];
+  g.fillStyle = phase === 3 ? highlight : color;
   for (const [dx, dy] of SHARDS) {
     const sx = cx + dx * (w / 2 + dist);
     const sy = cy + dy * (h / 2 + dist * 0.5);
-    ctx.fillRect(sx - size / 2, sy - size / 2, size, size);
+    g.fillRect(sx - size / 2, sy - size / 2, size, size);
   }
-  ctx.restore();
 }

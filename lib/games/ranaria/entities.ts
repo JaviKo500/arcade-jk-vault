@@ -1,3 +1,4 @@
+import type { GlowCache } from "../glow-cache";
 import {
   BAY_COLS,
   BAY_WIDTH,
@@ -206,20 +207,10 @@ export function jumpTarget(
 const px = (x: number) => OX + x * CELL;
 const py = (row: number) => OY + row * CELL;
 
-function glow(
-  ctx: CanvasRenderingContext2D,
-  color: string,
-  blur: number,
-  c: RanariaPalette,
-) {
-  if (!c.glow) return;
-  ctx.shadowColor = color;
-  ctx.shadowBlur = blur * c.glow;
-}
-
 export function drawField(
   ctx: CanvasRenderingContext2D,
   c: RanariaPalette,
+  glows: GlowCache,
   bays: readonly boolean[],
   timeMs: number,
   reducedMotion: boolean,
@@ -281,6 +272,7 @@ export function drawField(
       drawFrogShape(
         ctx,
         c,
+        glows,
         px(col + BAY_WIDTH / 2),
         py(ROW_GOALS) + CELL / 2 + 2,
         Math.PI,
@@ -306,6 +298,7 @@ function roundRect(
 function drawVehicle(
   ctx: CanvasRenderingContext2D,
   c: RanariaPalette,
+  glows: GlowCache,
   e: Entity,
   row: number,
   dir: 1 | -1,
@@ -333,11 +326,16 @@ function drawVehicle(
     ctx.fillRect(dir === 1 ? front - 10 : front + 5, y + 4, 5, h - 8);
   } else {
     const color = c.cars[e.tint % c.cars.length];
-    ctx.save();
-    glow(ctx, color, 8, c);
-    ctx.fillStyle = color;
-    roundRect(ctx, x, y, w, h, 7);
-    ctx.restore();
+    glows.draw(
+      ctx,
+      { key: `car:${w}:${color}`, w, h, color, blur: 8 * c.glow },
+      x,
+      y,
+      (g) => {
+        g.fillStyle = color;
+        roundRect(g, 0, 0, w, h, 7);
+      },
+    );
     // Parabrisas hacia el frente
     ctx.fillStyle = c.glass;
     ctx.fillRect(dir === 1 ? front - 14 : front + 9, y + 5, 5, h - 10);
@@ -406,6 +404,7 @@ function drawPads(
 export function drawLanes(
   ctx: CanvasRenderingContext2D,
   c: RanariaPalette,
+  glows: GlowCache,
   lanes: readonly Lane[],
 ) {
   for (const lane of lanes) {
@@ -413,15 +412,21 @@ export function drawLanes(
       if (e.x >= COLS || e.x + e.width <= 0) continue;
       if (e.type === "log") drawLog(ctx, c, e, lane.row);
       else if (e.type === "pad") drawPads(ctx, c, e, lane.row);
-      else drawVehicle(ctx, c, e, lane.row, lane.dir);
+      else drawVehicle(ctx, c, glows, e, lane.row, lane.dir);
     }
   }
 }
+
+// Caja del cuerpo con las patas estiradas al máximo, centrada en la rana
+const FROG_BOX = 32;
+// El estiramiento se redondea a 4 pasos: un sprite por paso
+const STRETCH_STEPS = 4;
 
 /** Rana con centro en (cx, cy). `stretch` 0–1 estira las patas durante el salto. */
 function drawFrogShape(
   ctx: CanvasRenderingContext2D,
   c: RanariaPalette,
+  glows: GlowCache,
   cx: number,
   cy: number,
   angle: number,
@@ -431,20 +436,35 @@ function drawFrogShape(
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(angle);
-  glow(ctx, color, 10, c);
-  ctx.fillStyle = color;
-  // Patas: traseras más largas al saltar
-  const back = 6 + stretch * 6;
-  const fore = 4 + stretch * 3;
-  ctx.fillRect(-15, 4, 5, back);
-  ctx.fillRect(10, 4, 5, back);
-  ctx.fillRect(-14, -8 - fore, 4, fore + 2);
-  ctx.fillRect(10, -8 - fore, 4, fore + 2);
-  // Cuerpo 28×24
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 12, 14, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.shadowBlur = 0;
+  const step = Math.round(stretch * (STRETCH_STEPS - 1));
+  glows.draw(
+    ctx,
+    {
+      key: `frog:${step}:${color}`,
+      w: FROG_BOX,
+      h: FROG_BOX,
+      color,
+      blur: 10 * c.glow,
+    },
+    -FROG_BOX / 2,
+    -FROG_BOX / 2,
+    (g) => {
+      g.translate(FROG_BOX / 2, FROG_BOX / 2);
+      g.fillStyle = color;
+      // Patas: traseras más largas al saltar
+      const s = step / (STRETCH_STEPS - 1);
+      const back = 6 + s * 6;
+      const fore = 4 + s * 3;
+      g.fillRect(-15, 4, 5, back);
+      g.fillRect(10, 4, 5, back);
+      g.fillRect(-14, -8 - fore, 4, fore + 2);
+      g.fillRect(10, -8 - fore, 4, fore + 2);
+      // Cuerpo 28×24
+      g.beginPath();
+      g.ellipse(0, 0, 12, 14, 0, 0, Math.PI * 2);
+      g.fill();
+    },
+  );
   // Ojos
   for (const ex of [-6, 6]) {
     ctx.fillStyle = c.frogEye;
@@ -462,6 +482,7 @@ function drawFrogShape(
 export function drawFrog(
   ctx: CanvasRenderingContext2D,
   c: RanariaPalette,
+  glows: GlowCache,
   frog: Frog,
   jumpProgress: number,
   color: string,
@@ -475,11 +496,73 @@ export function drawFrog(
   drawFrogShape(
     ctx,
     c,
+    glows,
     px(x) + CELL / 2,
     py(row) + CELL / 2,
     ANGLES[frog.facing],
     stretch,
     color,
+  );
+}
+
+// Extremo de la barra de tiempo: más ancho que el resplandor de cualquier skin
+const BAR_CAP = 32;
+const BAR_SPRITE_W = BAR_CAP * 4;
+
+/**
+ * Relleno de la barra de tiempo. Su ancho cambia en cada frame, así que un único
+ * sprite por color se dibuja en 3 trozos: extremos fijos y centro estirado. Los
+ * cortes caen en px enteros para que no se note la unión.
+ */
+export function drawTimeFill(
+  ctx: CanvasRenderingContext2D,
+  c: RanariaPalette,
+  glows: GlowCache,
+  color: string,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+) {
+  if (w <= 0) return;
+  if (!c.glow) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+    return;
+  }
+  const spec = {
+    key: `time:${color}`,
+    w: BAR_SPRITE_W,
+    h,
+    color,
+    blur: 8 * c.glow,
+  };
+  const paint = (g: CanvasRenderingContext2D) => {
+    g.fillStyle = color;
+    g.fillRect(0, 0, BAR_SPRITE_W, h);
+  };
+  const end = x + w;
+  const middle = Math.round(x + w / 2);
+  const cutLeft = Math.min(x + BAR_CAP, middle);
+  const cutRight = Math.max(Math.floor(end - BAR_CAP), middle);
+  const piece = (from: number, to: number, draw: () => void) => {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(from, y - BAR_CAP, to - from, h + BAR_CAP * 2);
+    ctx.clip();
+    draw();
+    ctx.restore();
+  };
+
+  piece(x - BAR_CAP, cutLeft, () => glows.draw(ctx, spec, x, y, paint));
+  if (cutRight > cutLeft)
+    piece(cutLeft, cutRight, () => {
+      ctx.translate(cutLeft, 0);
+      ctx.scale((cutRight - cutLeft) / (BAR_SPRITE_W - BAR_CAP * 2), 1);
+      glows.draw(ctx, spec, -BAR_CAP, y, paint);
+    });
+  piece(cutRight, Math.ceil(end) + BAR_CAP, () =>
+    glows.draw(ctx, spec, end - BAR_SPRITE_W, y, paint),
   );
 }
 

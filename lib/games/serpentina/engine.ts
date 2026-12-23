@@ -5,6 +5,7 @@ import type {
   GameOptions,
   SkinId,
 } from "../types";
+import { createGlowCache, drawGlowText } from "../glow-cache";
 import {
   BASE_STEPS_PER_SECOND,
   CELL,
@@ -99,6 +100,8 @@ export const createSerpentinaGame: GameFactory = (
   const state: EngineState = createInitialState();
   // Paleta activa; `setSkin` la cambia sin tocar el estado de la partida.
   let colors = SKINS[DEFAULT_SKIN];
+  // Resplandores precalculados de la paleta activa
+  const glows = createGlowCache();
 
   // Último valor notificado a la plataforma: los callbacks solo se llaman
   // cuando el valor cambia, nunca en cada frame.
@@ -256,17 +259,21 @@ export const createSerpentinaGame: GameFactory = (
     color: string,
     glow = 0,
   ) {
-    ctx.save();
-    ctx.font = `${size}px ${fontFamily}`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = color;
-    if (glow && colors.glow) {
-      ctx.shadowColor = color;
-      ctx.shadowBlur = glow * colors.glow;
-    }
-    ctx.fillText(value, x, y);
-    ctx.restore();
+    drawGlowText(
+      glows,
+      ctx,
+      {
+        value,
+        size,
+        fontFamily,
+        color,
+        blur: glow * colors.glow,
+        align: "center",
+        baseline: "middle",
+      },
+      x,
+      y,
+    );
   }
 
   // Parpadeo de máquina arcade (on/off cada `periodMs`), salvo con movimiento reducido
@@ -316,13 +323,13 @@ export const createSerpentinaGame: GameFactory = (
 
   function draw() {
     drawGrid(ctx, colors);
-    drawFruit(ctx, fruitsImage, state.fruit, colors);
+    drawFruit(ctx, fruitsImage, state.fruit, colors, glows);
 
     // Tras un choque, la serpiente alterna entre magenta y sus colores
     const flash =
       state.phase === "dead" &&
       (reducedMotion || Math.floor(state.deadTimer * 10) % 2 === 0);
-    drawSnake(ctx, state.snake, colors, flash ? colors.dead : undefined);
+    drawSnake(ctx, state.snake, colors, glows, flash ? colors.dead : undefined);
 
     if (state.phase === "ready") drawStartScreen();
     else if (state.phase === "waiting") drawWaitingHint();
@@ -476,6 +483,7 @@ export const createSerpentinaGame: GameFactory = (
 
   function destroy() {
     destroyed = true;
+    glows.clear();
     if (rafId !== null) cancelAnimationFrame(rafId);
     rafId = null;
     window.removeEventListener("keydown", onKeyDown);
@@ -487,6 +495,7 @@ export const createSerpentinaGame: GameFactory = (
   // Solo cambia la paleta: no reinicia, no toca la puntuación ni dispara callbacks.
   function setSkin(skin: SkinId) {
     colors = SKINS[skin] ?? SKINS[DEFAULT_SKIN];
+    glows.clear();
   }
 
   return {

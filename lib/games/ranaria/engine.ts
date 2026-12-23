@@ -5,6 +5,7 @@ import type {
   GameOptions,
   SkinId,
 } from "../types";
+import { createGlowCache, drawGlowText } from "../glow-cache";
 import {
   BASE_TIME,
   BAY_COLS,
@@ -43,6 +44,7 @@ import {
   drawField,
   drawFrog,
   drawLanes,
+  drawTimeFill,
   getSupport,
   initialFrog,
   isRiverRow,
@@ -117,6 +119,8 @@ export const createRanariaGame: GameFactory = (
   const state: EngineState = createInitialState();
   // Paleta activa; `setSkin` la cambia sin tocar el estado de la partida.
   let colors = SKINS[DEFAULT_SKIN];
+  // Resplandores precalculados de la paleta activa
+  const glows = createGlowCache();
 
   // Último valor notificado a la plataforma: los callbacks solo se llaman
   // cuando el valor cambia, nunca en cada frame.
@@ -312,17 +316,21 @@ export const createRanariaGame: GameFactory = (
     glow = 0,
     align: CanvasTextAlign = "center",
   ) {
-    ctx.save();
-    ctx.font = `${size}px ${fontFamily}`;
-    ctx.textAlign = align;
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = color;
-    if (glow && colors.glow) {
-      ctx.shadowColor = color;
-      ctx.shadowBlur = glow * colors.glow;
-    }
-    ctx.fillText(value, x, y);
-    ctx.restore();
+    drawGlowText(
+      glows,
+      ctx,
+      {
+        value,
+        size,
+        fontFamily,
+        color,
+        blur: glow * colors.glow,
+        align,
+        baseline: "middle",
+      },
+      x,
+      y,
+    );
   }
 
   // Parpadeo de máquina arcade (on/off cada `periodMs`), salvo con movimiento reducido
@@ -343,14 +351,7 @@ export const createRanariaGame: GameFactory = (
     text("TIEMPO", OX, OY / 2, fontSizes.time, colors.text, 0, "left");
     ctx.fillStyle = colors.timeTrack;
     ctx.fillRect(x, 12, w, 16);
-    ctx.save();
-    if (colors.glow) {
-      ctx.shadowColor = color;
-      ctx.shadowBlur = 8 * colors.glow;
-    }
-    ctx.fillStyle = color;
-    ctx.fillRect(x, 12, w * ratio, 16);
-    ctx.restore();
+    drawTimeFill(ctx, colors, glows, color, x, 12, w * ratio, 16);
   }
 
   function drawStartScreen() {
@@ -369,8 +370,8 @@ export const createRanariaGame: GameFactory = (
 
     ctx.save();
     clipField(ctx);
-    drawField(ctx, colors, state.bays, performance.now(), reducedMotion);
-    drawLanes(ctx, colors, state.lanes);
+    drawField(ctx, colors, glows, state.bays, performance.now(), reducedMotion);
+    drawLanes(ctx, colors, glows, state.lanes);
     // Tras morir, la rana alterna entre su color y el de muerte
     const flash =
       state.phase === "dead" &&
@@ -379,6 +380,7 @@ export const createRanariaGame: GameFactory = (
       drawFrog(
         ctx,
         colors,
+        glows,
         state.frog,
         Math.min(state.frog.animT / JUMP_DURATION, 1),
         flash ? colors.dead : colors.frog,
@@ -515,10 +517,12 @@ export const createRanariaGame: GameFactory = (
   // El loop sigue dibujando en pausa, así que el cambio se ve en el siguiente frame.
   function setSkin(skin: SkinId) {
     colors = SKINS[skin] ?? SKINS[DEFAULT_SKIN];
+    glows.clear();
   }
 
   function destroy() {
     destroyed = true;
+    glows.clear();
     if (rafId !== null) cancelAnimationFrame(rafId);
     rafId = null;
     window.removeEventListener("keydown", onKeyDown);

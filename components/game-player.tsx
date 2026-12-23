@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Game } from "@/data/games";
 import { GameCanvas } from "@/components/game-canvas";
+import { PlayerHud } from "@/components/player-hud";
+import { SkinPicker } from "@/components/skin-picker";
 import { TouchControls } from "@/components/touch-controls";
 import { useSession } from "@/components/session-provider";
 import { useCoarsePointer } from "@/hooks/use-coarse-pointer";
@@ -19,12 +21,6 @@ import {
 } from "@/lib/skin-preference";
 
 type SaveStatus = "idle" | "saving" | "saved" | "error";
-
-const SKIN_LABELS: Record<SkinId, string> = {
-  classic: "CLÁSICO",
-  neon: "NEÓN",
-  retro: "RETRO",
-};
 
 export function GamePlayer({ game }: { game: Game }) {
   const router = useRouter();
@@ -86,20 +82,38 @@ export function GamePlayer({ game }: { game: Game }) {
     return () => clearInterval(timer);
   }, [hasEngine, over, paused]);
 
-  const engineCallbacks: GameCallbacks = {
-    onScore: setScore,
-    onLives: setLives,
-    onLevel: setEngineLevel,
-    // El motor es la fuente de verdad de la pausa (botón, P/Esc o pestaña oculta)
-    onPauseChange: setPaused,
-    onGameOver: (finalScore) => {
-      setScore(finalScore);
-      setOver(true);
-      engineRef.current?.setInputEnabled(false);
-    },
-  };
+  // Los callbacks son estables: los hijos llevan `memo` y un cambio de
+  // puntuación, vidas o nivel solo debe volver a renderizar el HUD.
+  const engineCallbacks = useMemo<GameCallbacks>(
+    () => ({
+      onScore: setScore,
+      onLives: setLives,
+      onLevel: setEngineLevel,
+      // El motor es la fuente de verdad de la pausa (botón, P/Esc o pestaña oculta)
+      onPauseChange: setPaused,
+      onGameOver: (finalScore) => {
+        setScore(finalScore);
+        setOver(true);
+        engineRef.current?.setInputEnabled(false);
+      },
+    }),
+    [],
+  );
 
-  const togglePause = () => {
+  const handleInstance = useCallback(
+    (instance: GameInstance | null) => {
+      engineRef.current = instance;
+      // Al montar el motor se restaura la skin guardada (cliente)
+      if (instance && skins) {
+        const saved = getSkinPreference(game.id, skins);
+        instance.setSkin?.(saved);
+        setSkin(saved);
+      }
+    },
+    [game.id, skins],
+  );
+
+  const togglePause = useCallback(() => {
     const engine = engineRef.current;
     if (!engine) {
       setPaused((p) => !p);
@@ -107,11 +121,11 @@ export function GamePlayer({ game }: { game: Game }) {
     }
     if (paused) engine.resume();
     else engine.pause();
-  };
+  }, [paused]);
 
   // REGRESAR (táctil, sin nav): a la página anterior; si se entró directo al
   // player, no hay a dónde volver y se va a la ficha del juego como SALIR
-  const goBack = () => {
+  const goBack = useCallback(() => {
     // Navigation API: solo cuenta entradas del propio sitio (no about:blank);
     // sin ella, se mira si la página se abrió desde el propio sitio
     const nav = (window as { navigation?: { canGoBack?: boolean } }).navigation;
@@ -120,14 +134,19 @@ export function GamePlayer({ game }: { game: Game }) {
       document.referrer.startsWith(`${window.location.origin}/`);
     if (canGoBack) router.back();
     else router.push(`/games/${game.id}`);
-  };
+  }, [router, game.id]);
+
+  const exitGame = useCallback(
+    () => router.push(`/games/${game.id}`),
+    [router, game.id],
+  );
 
   // Con motor, end() dispara onGameOver, que abre el modal
-  const endGame = () => {
+  const endGame = useCallback(() => {
     const engine = engineRef.current;
     if (engine) engine.end();
     else setOver(true);
-  };
+  }, []);
 
   const restart = () => {
     const engine = engineRef.current;
@@ -144,11 +163,14 @@ export function GamePlayer({ game }: { game: Game }) {
   };
 
   // Cambiar de skin solo cambia la paleta: ni reinicia ni toca la puntuación
-  const changeSkin = (next: SkinId) => {
-    setSkin(next);
-    engineRef.current?.setSkin?.(next);
-    setSkinPreference(game.id, next);
-  };
+  const changeSkin = useCallback(
+    (next: SkinId) => {
+      setSkin(next);
+      engineRef.current?.setSkin?.(next);
+      setSkinPreference(game.id, next);
+    },
+    [game.id],
+  );
 
   const saveScore = async () => {
     if (savingRef.current || saveStatus === "saved") return;
@@ -172,78 +194,25 @@ export function GamePlayer({ game }: { game: Game }) {
       ref={playerRef}
       className={`av-player fade-in${touchMode ? " is-touch" : ""}`}
     >
-      <div className="player-hud">
-        <div className="hud-stats">
-          <div className="hud-stat">
-            <div className="l">Jugador</div>
-            <div className="v" style={{ color: "var(--ink)" }}>
-              {name}
-            </div>
-          </div>
-          <div className="hud-stat">
-            <div className="l">Puntuación</div>
-            <div className="v">{score.toLocaleString("es-ES")}</div>
-          </div>
-          {showLives && (
-            <div className="hud-stat lives">
-              <div className="l">Vidas</div>
-              <div className="v">{"♥ ".repeat(lives).trim() || "—"}</div>
-            </div>
-          )}
-          <div className="hud-stat level">
-            <div className="l">Nivel</div>
-            <div className="v">{String(level).padStart(2, "0")}</div>
-          </div>
-        </div>
-        <div className="hud-actions">
-          {touchMode && (
-            <button className="btn ghost" onClick={goBack}>
-              REGRESAR
-            </button>
-          )}
-          <button className="btn yellow" onClick={togglePause}>
-            {paused ? "REANUDAR" : "PAUSA"}
-          </button>
-          <button className="btn magenta" onClick={endGame}>
-            FIN
-          </button>
-          <button
-            className="btn ghost"
-            onClick={() => router.push(`/games/${game.id}`)}
-          >
-            SALIR
-          </button>
-          {touchMode && fullscreen.supported && (
-            <button className="btn hud-fullscreen" onClick={fullscreen.toggle}>
-              {fullscreen.active
-                ? "SALIR DE PANTALLA COMPLETA"
-                : "PANTALLA COMPLETA"}
-            </button>
-          )}
-        </div>
-      </div>
+      <PlayerHud
+        name={name}
+        score={score}
+        lives={lives}
+        showLives={showLives}
+        level={level}
+        paused={paused}
+        touchMode={touchMode}
+        fullscreenSupported={fullscreen.supported}
+        fullscreenActive={fullscreen.active}
+        onBack={goBack}
+        onTogglePause={togglePause}
+        onEnd={endGame}
+        onExit={exitGame}
+        onToggleFullscreen={fullscreen.toggle}
+      />
 
       {hasEngine && skins && skins.length > 0 && (
-        <div className="skin-picker" role="radiogroup" aria-label="Skin">
-          <span className="skin-picker-label">SKIN</span>
-          {skins.map((id) => (
-            <button
-              key={id}
-              type="button"
-              role="radio"
-              aria-checked={skin === id}
-              className={`skin-option skin-${id}${skin === id ? " active" : ""}`}
-              onClick={(event) => {
-                changeSkin(id);
-                // Sin foco, Espacio sigue disparando en el juego
-                event.currentTarget.blur();
-              }}
-            >
-              <span className="skin-swatch" aria-hidden="true" />
-              {SKIN_LABELS[id]}
-            </button>
-          ))}
-        </div>
+        <SkinPicker skins={skins} value={skin} onChange={changeSkin} />
       )}
 
       {/* En táctil horizontal: cruceta | canvas | A/B */}
@@ -255,15 +224,7 @@ export function GamePlayer({ game }: { game: Game }) {
                 factory={engineFactory}
                 callbacks={engineCallbacks}
                 touch={touchMode}
-                onInstance={(instance) => {
-                  engineRef.current = instance;
-                  // Al montar el motor se restaura la skin guardada (cliente)
-                  if (instance && skins) {
-                    const saved = getSkinPreference(game.id, skins);
-                    instance.setSkin?.(saved);
-                    setSkin(saved);
-                  }
-                }}
+                onInstance={handleInstance}
               />
             ) : (
               <div className="game-arena">

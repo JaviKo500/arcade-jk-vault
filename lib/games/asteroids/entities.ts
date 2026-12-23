@@ -1,3 +1,4 @@
+import { type GlowCache, drawGlowText } from "../glow-cache";
 import {
   type AsteroidSize,
   type AsteroidsPalette,
@@ -54,15 +55,28 @@ export class Bullet {
     if (this.ttl <= 0) this.dead = true;
   }
 
-  draw(ctx: CanvasRenderingContext2D, colors: Palette) {
-    ctx.save();
-    ctx.fillStyle = colors.bullet;
-    ctx.shadowColor = colors.bullet;
-    ctx.shadowBlur = 6 * colors.glow;
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+  draw(ctx: CanvasRenderingContext2D, colors: Palette, glows: GlowCache) {
+    const color = colors.bullet;
+    const r = this.radius;
+    glows.draw(
+      ctx,
+      {
+        key: `bullet:${color}`,
+        w: r * 2,
+        h: r * 2,
+        color,
+        blur: 6 * colors.glow,
+        glowOnly: true,
+      },
+      this.x - r,
+      this.y - r,
+      (g) => {
+        g.fillStyle = color;
+        g.beginPath();
+        g.arc(r, r, r, 0, Math.PI * 2);
+        g.fill();
+      },
+    );
   }
 }
 
@@ -78,6 +92,8 @@ export class Asteroid {
   rotSpeed: number;
   rot: number;
   verts: [number, number][];
+  /** Identifica su sprite: cada asteroide tiene un polígono distinto. */
+  readonly shapeKey: string;
 
   constructor(x: number, y: number, size: AsteroidSize = 3) {
     this.x = x;
@@ -100,6 +116,7 @@ export class Asteroid {
       const r = this.radius * rand(0.6, 1.0);
       this.verts.push([Math.cos(a) * r, Math.sin(a) * r]);
     }
+    this.shapeKey = this.verts.join("|");
   }
 
   update(dt: number) {
@@ -117,21 +134,36 @@ export class Asteroid {
     ];
   }
 
-  draw(ctx: CanvasRenderingContext2D, colors: Palette) {
+  draw(ctx: CanvasRenderingContext2D, colors: Palette, glows: GlowCache) {
+    const r = this.radius;
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(this.rot);
-    ctx.strokeStyle = colors.asteroid;
-    ctx.shadowColor = colors.asteroidGlow;
-    ctx.shadowBlur = 8 * colors.glow;
-    ctx.lineWidth = 1.5;
-    ctx.lineJoin = "round";
-    ctx.beginPath();
-    ctx.moveTo(this.verts[0][0], this.verts[0][1]);
-    for (let i = 1; i < this.verts.length; i++)
-      ctx.lineTo(this.verts[i][0], this.verts[i][1]);
-    ctx.closePath();
-    ctx.stroke();
+    glows.draw(
+      ctx,
+      {
+        key: `asteroid:${colors.asteroid}:${this.shapeKey}`,
+        w: r * 2,
+        h: r * 2,
+        color: colors.asteroidGlow,
+        blur: 8 * colors.glow,
+        glowOnly: true,
+      },
+      -r,
+      -r,
+      (g) => {
+        g.translate(r, r);
+        g.strokeStyle = colors.asteroid;
+        g.lineWidth = 1.5;
+        g.lineJoin = "round";
+        g.beginPath();
+        g.moveTo(this.verts[0][0], this.verts[0][1]);
+        for (let i = 1; i < this.verts.length; i++)
+          g.lineTo(this.verts[i][0], this.verts[i][1]);
+        g.closePath();
+        g.stroke();
+      },
+    );
     ctx.restore();
   }
 }
@@ -163,26 +195,58 @@ export class PowerUp {
   }
 
   /** `fontFamily` es la pila de fuentes con la que se rotula "3x". */
-  draw(ctx: CanvasRenderingContext2D, colors: Palette, fontFamily: string) {
+  draw(
+    ctx: CanvasRenderingContext2D,
+    colors: Palette,
+    glows: GlowCache,
+    fontFamily: string,
+  ) {
     if (this.ttl < 2 && Math.floor(this.ttl * 8) % 2 === 0) return;
     const pulse = 0.85 + Math.sin(performance.now() / 150) * 0.15;
-    ctx.save();
-    ctx.shadowColor = colors.powerUp;
-    ctx.shadowBlur = 8 * colors.glow;
+    // El latido se redondea a cuartos de px: un sprite por tamaño
+    const r = Math.round(this.radius * pulse * 4) / 4;
+    const box = this.radius + 1; // medio lado al máximo, con el trazo
+    const color = colors.powerUp;
+    const blur = 8 * colors.glow;
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(Math.PI / 4);
-    ctx.strokeStyle = colors.powerUp;
-    ctx.lineWidth = 2;
-    const r = this.radius * pulse;
-    ctx.strokeRect(-r, -r, r * 2, r * 2);
+    glows.draw(
+      ctx,
+      {
+        key: `powerup:${r}:${color}`,
+        w: box * 2,
+        h: box * 2,
+        color,
+        blur,
+        glowOnly: true,
+      },
+      -box,
+      -box,
+      (g) => {
+        g.strokeStyle = color;
+        g.lineWidth = 2;
+        g.strokeRect(box - r, box - r, r * 2, r * 2);
+      },
+    );
     ctx.restore();
-    ctx.fillStyle = colors.powerUpText;
-    ctx.font = `8px ${fontFamily}`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("3x", this.x, this.y);
-    ctx.restore();
+    drawGlowText(
+      glows,
+      ctx,
+      {
+        value: "3x",
+        size: 8,
+        fontFamily,
+        color: colors.powerUpText,
+        glowColor: color,
+        blur,
+        align: "center",
+        baseline: "middle",
+        glowOnly: true,
+      },
+      this.x,
+      this.y,
+    );
   }
 }
 
@@ -259,7 +323,12 @@ export class Ship {
   }
 
   /** `blink: false` dibuja la nave fija (pantalla de inicio, sin tiempo corriendo). */
-  draw(ctx: CanvasRenderingContext2D, colors: Palette, blink = true) {
+  draw(
+    ctx: CanvasRenderingContext2D,
+    colors: Palette,
+    glows: GlowCache,
+    blink = true,
+  ) {
     if (this.dead) return;
     // Parpadeo durante invencibilidad de reaparición
     if (
@@ -272,30 +341,57 @@ export class Ship {
     ctx.save();
     ctx.translate(this.x, this.y);
     ctx.rotate(this.angle);
-    ctx.strokeStyle = colors.ship;
-    ctx.shadowColor = colors.ship;
-    ctx.shadowBlur = 8 * colors.glow;
-    ctx.lineWidth = 1.5;
-    ctx.lineJoin = "round";
+    const blur = 8 * colors.glow;
+    const { ship, thrust } = colors;
 
     // Silueta clásica: triángulo con muesca trasera
-    ctx.beginPath();
-    ctx.moveTo(20, 0); // nariz
-    ctx.lineTo(-12, -9); // ala izquierda
-    ctx.lineTo(-7, 0); // muesca trasera
-    ctx.lineTo(-12, 9); // ala derecha
-    ctx.closePath();
-    ctx.stroke();
+    glows.draw(
+      ctx,
+      { key: `ship:${ship}`, w: 36, h: 22, color: ship, blur, glowOnly: true },
+      -14,
+      -11,
+      (g) => {
+        g.translate(14, 11);
+        g.strokeStyle = ship;
+        g.lineWidth = 1.5;
+        g.lineJoin = "round";
+        g.beginPath();
+        g.moveTo(20, 0); // nariz
+        g.lineTo(-12, -9); // ala izquierda
+        g.lineTo(-7, 0); // muesca trasera
+        g.lineTo(-12, 9); // ala derecha
+        g.closePath();
+        g.stroke();
+      },
+    );
 
-    // Llama del propulsor
+    // Llama del propulsor, de largo aleatorio en px enteros: un sprite por largo
     if (this.thrusting && Math.random() > 0.35) {
-      ctx.beginPath();
-      ctx.moveTo(-8, -4);
-      ctx.lineTo(-8 - rand(6, 14), 0);
-      ctx.lineTo(-8, 4);
-      ctx.strokeStyle = colors.thrust;
-      ctx.shadowColor = colors.thrust;
-      ctx.stroke();
+      const length = Math.round(rand(6, 14));
+      glows.draw(
+        ctx,
+        {
+          key: `thrust:${length}:${thrust}`,
+          w: 18,
+          h: 12,
+          color: thrust,
+          blur,
+          glowOnly: true,
+        },
+        -24,
+        -6,
+        (g) => {
+          g.translate(24, 6);
+          g.strokeStyle = thrust;
+          g.lineWidth = 1.5;
+          g.lineJoin = "round";
+          g.beginPath();
+          g.moveTo(-8, -4);
+          g.lineTo(-8 - length, 0);
+          g.lineTo(-8, 4);
+          g.stroke();
+        },
+      );
     }
 
     ctx.restore();

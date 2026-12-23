@@ -4,6 +4,7 @@ import type {
   GameOptions,
   SkinId,
 } from "../types";
+import { createGlowCache, drawGlowText } from "../glow-cache";
 import {
   DEFAULT_SKIN,
   H,
@@ -73,6 +74,8 @@ export function createAsteroidsGame(
     : "PULSA ESPACIO PARA EMPEZAR";
   // Paleta activa; `setSkin` la cambia sin tocar el estado de la partida.
   let colors = SKINS[DEFAULT_SKIN];
+  // Resplandores precalculados de la paleta activa
+  const glows = createGlowCache();
 
   // ── Input ───────────────────────────────────────────────────────────────────
   const input: InputState = { keys: {} };
@@ -292,29 +295,42 @@ export function createAsteroidsGame(
   function drawPowerUpIndicator() {
     const { ship } = state;
     if (ship.tripleShot <= 0) return;
-    ctx.save();
-    ctx.font = `12px ${fontFamily}`;
-    ctx.textAlign = "left";
-    ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = colors.powerUpText;
-    ctx.shadowColor = colors.powerUpText;
-    ctx.shadowBlur = 6 * colors.glow;
-    ctx.fillText(`3x ${ship.tripleShot.toFixed(1)}s`, 16, 30);
-    ctx.restore();
+    drawGlowText(
+      glows,
+      ctx,
+      {
+        value: `3x ${ship.tripleShot.toFixed(1)}s`,
+        size: 12,
+        fontFamily,
+        color: colors.powerUpText,
+        blur: 6 * colors.glow,
+        align: "left",
+        baseline: "alphabetic",
+      },
+      16,
+      30,
+    );
   }
 
   function drawStartScreen() {
     // Parpadeo suave del texto, como en las máquinas arcade
     if (Math.floor(performance.now() / 500) % 2 === 1) return;
-    ctx.save();
-    ctx.font = `18px ${fontFamily}`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = colors.text;
-    ctx.shadowColor = colors.ship;
-    ctx.shadowBlur = 10 * colors.glow;
-    ctx.fillText(startText, W / 2, H / 2 + 80);
-    ctx.restore();
+    drawGlowText(
+      glows,
+      ctx,
+      {
+        value: startText,
+        size: 18,
+        fontFamily,
+        color: colors.text,
+        glowColor: colors.ship,
+        blur: 10 * colors.glow,
+        align: "center",
+        baseline: "middle",
+      },
+      W / 2,
+      H / 2 + 80,
+    );
   }
 
   function draw() {
@@ -322,10 +338,10 @@ export function createAsteroidsGame(
     ctx.fillRect(0, 0, W, H);
 
     state.particles.forEach((p) => p.draw(ctx, colors));
-    state.asteroids.forEach((a) => a.draw(ctx, colors));
-    state.powerUps.forEach((p) => p.draw(ctx, colors, fontFamily));
-    state.bullets.forEach((b) => b.draw(ctx, colors));
-    state.ship.draw(ctx, colors, state.phase !== "ready");
+    state.asteroids.forEach((a) => a.draw(ctx, colors, glows));
+    state.powerUps.forEach((p) => p.draw(ctx, colors, glows, fontFamily));
+    state.bullets.forEach((b) => b.draw(ctx, colors, glows));
+    state.ship.draw(ctx, colors, glows, state.phase !== "ready");
 
     drawPowerUpIndicator();
     if (state.phase === "ready") drawStartScreen();
@@ -433,6 +449,7 @@ export function createAsteroidsGame(
 
   function destroy() {
     destroyed = true;
+    glows.clear();
     if (rafId !== null) cancelAnimationFrame(rafId);
     rafId = null;
     window.removeEventListener("keydown", onKeyDown);
@@ -443,6 +460,7 @@ export function createAsteroidsGame(
   function setSkin(skin: SkinId) {
     // Solo cambia la paleta: el siguiente frame ya se dibuja con ella.
     colors = SKINS[skin] ?? SKINS[DEFAULT_SKIN];
+    glows.clear();
   }
 
   return {

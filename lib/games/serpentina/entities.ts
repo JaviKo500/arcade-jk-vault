@@ -1,3 +1,4 @@
+import type { GlowCache } from "../glow-cache";
 import {
   CELL,
   COLS,
@@ -113,6 +114,7 @@ export function drawSnake(
   ctx: CanvasRenderingContext2D,
   snake: Cell[],
   colors: SerpentinaPalette,
+  glows: GlowCache,
   color?: string,
 ): void {
   if (snake.length === 0) return;
@@ -150,13 +152,24 @@ export function drawSnake(
   const hx = head.col * CELL + HEAD_INSET;
   const hy = head.row * CELL + HEAD_INSET;
   const hs = CELL - HEAD_INSET * 2;
-  ctx.shadowColor = headColor;
-  ctx.shadowBlur = HEAD_GLOW * colors.glow;
-  ctx.fillStyle = headColor;
-  ctx.beginPath();
-  ctx.roundRect(hx, hy, hs, hs, 5);
-  ctx.fill();
-  ctx.shadowBlur = 0;
+  glows.draw(
+    ctx,
+    {
+      key: `head:${headColor}`,
+      w: hs,
+      h: hs,
+      color: headColor,
+      blur: HEAD_GLOW * colors.glow,
+    },
+    hx,
+    hy,
+    (g) => {
+      g.fillStyle = headColor;
+      g.beginPath();
+      g.roundRect(0, 0, hs, hs, 5);
+      g.fill();
+    },
+  );
 
   // Ojos mirando hacia donde avanza (a la derecha si solo hay cabeza)
   const dx = snake.length > 1 ? head.col - snake[1].col : 1;
@@ -181,19 +194,31 @@ export function drawFruit(
   image: HTMLImageElement | null,
   fruit: Fruit,
   colors: SerpentinaPalette,
+  glows: GlowCache,
 ): void {
   const x = fruit.cell.col * CELL;
   const y = fruit.cell.row * CELL;
   const sprite = FRUIT_SPRITES[fruit.sprite];
   if (!image || !image.complete || image.naturalWidth === 0 || !sprite) {
-    ctx.save();
-    ctx.fillStyle = colors.fruitFallback;
-    ctx.shadowColor = colors.fruitFallback;
-    ctx.shadowBlur = 10 * colors.glow;
-    ctx.beginPath();
-    ctx.arc(x + CELL / 2, y + CELL / 2, CELL * 0.3, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    const color = colors.fruitFallback;
+    glows.draw(
+      ctx,
+      {
+        key: `fruit:${color}`,
+        w: CELL,
+        h: CELL,
+        color,
+        blur: 10 * colors.glow,
+      },
+      x,
+      y,
+      (g) => {
+        g.fillStyle = color;
+        g.beginPath();
+        g.arc(CELL / 2, CELL / 2, CELL * 0.3, 0, Math.PI * 2);
+        g.fill();
+      },
+    );
     return;
   }
   // Escala proporcional que cabe en la celda, centrada.
