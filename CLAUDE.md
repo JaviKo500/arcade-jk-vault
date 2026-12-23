@@ -74,7 +74,7 @@ Stack: Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4, Supabase (`
 ### Game engines (`lib/games/`)
 
 - `types.ts` defines the contract: a `GameFactory(canvas, callbacks)` returns a `GameInstance` (`start/pause/resume/restart/end/setInputEnabled/destroy`) and reports through `GameCallbacks` (`onScore/onLives/onLevel/onPauseChange/onGameOver`).
-- `registry.ts` maps `gameId → GameEngine` (`{ factory, hasLives? }`). Implemented: `asteroids`, `caida` (Tetris, `hasLives: false`), `bloque-buster` (Arkanoid), `serpentina` (Snake). Games without an engine fall back to a score simulation in `GamePlayer`.
+- `registry.ts` maps `gameId → GameEngine` (`{ factory, hasLives? }`). Implemented: `asteroids`, `caida` (Tetris, `hasLives: false`), `bloque-buster` (Arkanoid), `serpentina` (Snake), `ranaria` (road-and-river crossing). Games without an engine fall back to a score simulation in `GamePlayer`.
 - Each game lives in `lib/games/<id>/` split into `constants.ts`, `entities.ts` (+ `levels.ts` if needed) and `engine.ts` (loop, input, rendering on canvas). Static assets (sprites, sounds) go in `public/games/<id>/`.
 - `components/game-canvas.tsx` mounts the engine; `components/game-player.tsx` owns the HUD, pause, "FIN DEL JUEGO" modal and score saving.
 - Original JS games used as porting sources are in `references/started-games/`; design mockups (JSX/HTML) in `references/templates/`; raw assets in `references/source-assets/`. These are reference material, not app code.
