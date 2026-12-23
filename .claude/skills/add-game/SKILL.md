@@ -1,13 +1,13 @@
 ---
 name: add-game
-description: Genera una spec (specs/NN-<id>-game.md) para crear un juego jugable e integrarlo en Arcade Vault con su leaderboard en Supabase, portándolo desde una carpeta de references/ o diseñándolo desde cero. Úsalo antes de /spec-impl cuando quieras añadir un juego nuevo o darle motor a un juego del catálogo.
+description: Genera una spec (specs/NN-<id>-game.md) para crear un juego jugable e integrarlo en Arcade Vault con su leaderboard en Supabase, portándolo desde una carpeta de references/ o diseñándolo desde cero. Úsalo antes de /spec-impl-game cuando quieras añadir un juego nuevo o darle motor a un juego del catálogo.
 disable-model-invocation: true
 argument-hint: "<carpeta de references (ej. 03-tetris) o descripción breve del juego>"
 ---
 
 # /add-game — Diseñador de specs de juegos para Arcade Vault
 
-Este skill produce **una spec**, no código. Su resultado es un archivo `specs/NN-<id>-game.md` en estado `Draft`, que después se implementa con `/spec-impl NN-<id>-game`.
+Este skill produce **una spec**, no código. Su resultado es un archivo `specs/NN-<id>-game.md` en estado `Draft`, que después se implementa con `/spec-impl-game NN-<id>-game` (ejecuta `/spec-impl` y luego los agentes `skin-designer` y `mobile-porter` sobre el juego).
 
 La spec describe cómo un juego (portado desde `references/` u original) pasa a ser jugable en `/games/<id>/play`, con HUD real, modal "FIN DEL JUEGO", guardado en `scores` y ranking en `/leaderboard?game=<id>`. El patrón de referencia son la SPEC 05 (`specs/05-asteroids-game.md`, port del motor) y la SPEC 06 (`specs/06-games-and-leaderboard-supabase.md`, catálogo y puntuaciones en Supabase).
 
@@ -94,7 +94,7 @@ Reglas al redactar:
 3. Confirma al usuario:
    - La ruta del archivo creado.
    - Que está en `Draft` y que debe cambiarlo a `Approved` cuando lo haya releído.
-   - El siguiente paso: `/spec-impl NN-<id>-game`.
+   - El siguiente paso: `/spec-impl-game NN-<id>-game`.
 4. **Detente aquí.** No propongas implementar la spec ni escribas código.
 
 ## Reglas duras

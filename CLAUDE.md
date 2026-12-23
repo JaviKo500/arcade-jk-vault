@@ -34,8 +34,8 @@ There is no test script configured yet.
 ## Skills & tooling
 
 - Use always `/frontend-design` for designing user views.
-- `/spec` and `/spec-impl` (fernando-skills): write and implement specs.
-- `/add-game` (project skill, `.claude/skills/add-game/`): generates a `specs/NN-<id>-game.md` spec (Draft) to port a game from `references/started-games/` or design one from scratch, then implement it with `/spec-impl`. Its `platform-contract.md` documents the real integration points (engine contract, registry, catalog, scores) — keep it in sync when that contract changes.
+- `/spec` and `/spec-impl` (fernando-skills): write and implement specs. For game specs use `/spec-impl-game` instead of `/spec-impl`.
+- `/add-game` (project skill, `.claude/skills/add-game/`): generates a `specs/NN-<id>-game.md` spec (Draft) to port a game from `references/started-games/` or design one from scratch, then implement it with `/spec-impl-game`. Its `platform-contract.md` documents the real integration points (engine contract, registry, catalog, scores) — keep it in sync when that contract changes.
 - `/spec-impl-game` (project skill, `.claude/skills/spec-impl-game/`): implements a game spec by invoking `/spec-impl`, then runs the `skin-designer` and `mobile-porter` subagents on that game, one after the other (never in parallel). Agents are skipped if the implementation does not pass lint + build.
 - `game-planner` (subagent, `.claude/agents/game-planner.md`): decides which game fits the platform next, records each suggestion in `references/game-suggestions-todo.md` and drafts its `specs/NN-<id>-game.md` (Draft) following `/add-game`. Keeps persistent memory of past suggestions in `.claude/agent-memory/game-planner/` (commit it).
 - `game-jam` (subagent, `.claude/agents/game-jam.md`): receives the game to implement (name, genre or description), defines it for the platform and writes at least 2 complete specs (Draft, max 3) in `specs/game-jam/<game-id>/` (`01-<id>-game.md` base game + `02-…`/`03-…` expansions), shaped like specs 07–09. Persistent memory in `.claude/agent-memory/game-jam/` (commit it).
