@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import type {
   GameCallbacks,
   GameFactory,
@@ -16,7 +16,7 @@ type GameCanvasProps = {
   touch: boolean;
 };
 
-export function GameCanvas({
+export const GameCanvas = memo(function GameCanvas({
   factory,
   callbacks,
   onInstance,
@@ -63,4 +63,4 @@ export function GameCanvas({
   return (
     <canvas ref={canvasRef} className="game-canvas" width={800} height={600} />
   );
-}
+});

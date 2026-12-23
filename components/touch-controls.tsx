@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { TouchButton, TouchLayout } from "@/lib/games/types";
 
@@ -64,7 +64,10 @@ type TouchControlsProps = {
  * Cada botón envía `keydown`/`keyup` sintéticos a `window` con el `code` de
  * `layout`; los motores siguen escuchando el teclado como siempre.
  */
-export function TouchControls({ layout, disabled }: TouchControlsProps) {
+export const TouchControls = memo(function TouchControls({
+  layout,
+  disabled,
+}: TouchControlsProps) {
   const heldRef = useRef(new Map<TouchButton, Held>());
   const [pressed, setPressed] = useState<ReadonlySet<TouchButton>>(new Set());
 
@@ -210,4 +213,4 @@ export function TouchControls({ layout, disabled }: TouchControlsProps) {
       </div>
     </div>
   );
-}
+});
