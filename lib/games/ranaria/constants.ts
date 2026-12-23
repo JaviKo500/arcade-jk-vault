@@ -1,3 +1,5 @@
+import type { SkinId } from "../types";
+
 // Espacio lógico del canvas (lo fija GameCanvas) y campo de juego de 16×14
 // celdas de 40 px (640×560) centrado en horizontal. La franja superior de 40 px
 // queda para la barra de tiempo.
@@ -172,9 +174,9 @@ export const LANES: readonly LaneDef[] = [
   },
 ];
 
-// ── Paleta ────────────────────────────────────────────────────────────────────
+// ── Skins ─────────────────────────────────────────────────────────────────────
 // Un campo por rol pintado en el canvas. `glow` escala todos los `shadowBlur`
-// del motor (0 = sin glow). Ningún color del render vive fuera de la paleta.
+// del motor (0 = sin glow). Ningún color del render vive fuera de `SKINS`.
 export type RanariaPalette = {
   background: string;
   /** Marco del campo de juego. */
@@ -214,38 +216,113 @@ export type RanariaPalette = {
   glow: number;
 };
 
-// Tokens neón de app/globals.css sobre zonas oscuras.
-export const COLORS: RanariaPalette = {
-  background: "#0a0a0f",
-  frame: "#2a2e4a",
-  water: "#061a3a",
-  waterLine: "rgba(0,245,255,0.16)",
-  road: "#07070b",
-  roadLine: "rgba(230,233,255,0.32)",
-  safe: "#0c2a1c",
-  safeDetail: "rgba(0,255,136,0.22)",
-  bank: "#1c5a35",
-  bay: "#04140c",
-  bayBorder: "#f5c400",
-  cars: ["#ff006e", "#f5ff00", "#00f5ff"],
-  truck: "#9aa0c0",
-  truckCab: "#ff8a00",
-  wheel: "#1a1a24",
-  glass: "#e6e9ff",
-  log: "#a8662c",
-  logLine: "#5e3413",
-  pad: "#1fbf6a",
-  padDetail: "#0b6b38",
-  frog: "#00ff88",
-  frogEye: "#ffffff",
-  frogPupil: "#0a0a0f",
-  dead: "#ff006e",
-  timeHigh: "#00ff88",
-  timeMid: "#f5ff00",
-  timeLow: "#ff006e",
-  timeTrack: "#1a1c2e",
-  overlay: "rgba(10,10,15,0.78)",
-  text: "#e6e9ff",
-  textDim: "#8a8fb5",
-  glow: 1,
+export const DEFAULT_SKIN: SkinId = "classic";
+
+export const SKINS: Record<SkinId, RanariaPalette> = {
+  // Paleta original: tokens neón de app/globals.css sobre zonas oscuras.
+  classic: {
+    background: "#0a0a0f",
+    frame: "#2a2e4a",
+    water: "#061a3a",
+    waterLine: "rgba(0,245,255,0.16)",
+    road: "#07070b",
+    roadLine: "rgba(230,233,255,0.32)",
+    safe: "#0c2a1c",
+    safeDetail: "rgba(0,255,136,0.22)",
+    bank: "#1c5a35",
+    bay: "#04140c",
+    bayBorder: "#f5c400",
+    cars: ["#ff006e", "#f5ff00", "#00f5ff"],
+    truck: "#9aa0c0",
+    truckCab: "#ff8a00",
+    wheel: "#1a1a24",
+    glass: "#e6e9ff",
+    log: "#a8662c",
+    logLine: "#5e3413",
+    pad: "#1fbf6a",
+    padDetail: "#0b6b38",
+    frog: "#00ff88",
+    frogEye: "#ffffff",
+    frogPupil: "#0a0a0f",
+    dead: "#ff006e",
+    timeHigh: "#00ff88",
+    timeMid: "#f5ff00",
+    timeLow: "#ff006e",
+    timeTrack: "#1a1c2e",
+    overlay: "rgba(10,10,15,0.78)",
+    text: "#e6e9ff",
+    textDim: "#8a8fb5",
+    glow: 1,
+  },
+  // Synthwave: rana amarilla, río índigo con troncos violeta, orilla y tierra
+  // púrpura, y glow alto.
+  neon: {
+    background: "#07020f",
+    frame: "#5a2a9a",
+    water: "#0a0a3c",
+    waterLine: "rgba(0,245,255,0.22)",
+    road: "#07020f",
+    roadLine: "rgba(255,43,214,0.4)",
+    safe: "#1f0a3a",
+    safeDetail: "rgba(255,43,214,0.35)",
+    bank: "#35106a",
+    bay: "#07020f",
+    bayBorder: "#ff2bd6",
+    cars: ["#ff2bd6", "#00f5ff", "#ff6b2c"],
+    truck: "#8f7bff",
+    truckCab: "#00ff88",
+    wheel: "#2a1a44",
+    glass: "#07020f",
+    log: "#a63cff",
+    logLine: "#4a1385",
+    pad: "#009a6c",
+    padDetail: "#00402d",
+    frog: "#f5ff00",
+    frogEye: "#07020f",
+    frogPupil: "#00f5ff",
+    dead: "#ff3b5c",
+    timeHigh: "#00f5ff",
+    timeMid: "#f5ff00",
+    timeLow: "#ff2bd6",
+    timeTrack: "#1f0a3a",
+    overlay: "rgba(7,2,15,0.84)",
+    text: "#f5ff00",
+    textDim: "#b8a6ff",
+    glow: 1.75,
+  },
+  // 8-bit: paleta PICO-8 (con su ampliación) sobre negro, plana y sin glow.
+  retro: {
+    background: "#000000",
+    frame: "#5f574f",
+    water: "#111d35",
+    waterLine: "rgba(41,173,255,0.3)",
+    road: "#000000",
+    roadLine: "#5f574f",
+    safe: "#291814",
+    safeDetail: "#742f29",
+    bank: "#422136",
+    bay: "#000000",
+    bayBorder: "#ffec27",
+    cars: ["#ff004d", "#29adff", "#ff77a8"],
+    truck: "#c2c3c7",
+    truckCab: "#ffa300",
+    wheel: "#5f574f",
+    glass: "#1d2b53",
+    log: "#ab5236",
+    logLine: "#742f29",
+    pad: "#008751",
+    padDetail: "#125359",
+    frog: "#a8e72e",
+    frogEye: "#fff1e8",
+    frogPupil: "#000000",
+    dead: "#ff004d",
+    timeHigh: "#a8e72e",
+    timeMid: "#ffa300",
+    timeLow: "#ff004d",
+    timeTrack: "#1d2b53",
+    overlay: "rgba(0,0,0,0.84)",
+    text: "#fff1e8",
+    textDim: "#c2c3c7",
+    glow: 0,
+  },
 };

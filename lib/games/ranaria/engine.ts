@@ -3,13 +3,14 @@ import type {
   GameFactory,
   GameInstance,
   GameOptions,
+  SkinId,
 } from "../types";
 import {
   BASE_TIME,
   BAY_COLS,
-  COLORS,
   COLS,
   DEAD_DURATION,
+  DEFAULT_SKIN,
   FIELD_H,
   FIELD_W,
   H,
@@ -26,6 +27,7 @@ import {
   POINTS_PER_SECOND_LEFT,
   ROW_GOALS,
   ROW_START,
+  SKINS,
   TIME_STEP,
   W,
 } from "./constants";
@@ -95,18 +97,26 @@ export const createRanariaGame: GameFactory = (
   if (!ctxOrNull) throw new Error("Canvas 2D no disponible");
   const ctx: CanvasRenderingContext2D = ctxOrNull;
   const fontFamily = resolveFontFamily(canvas);
-  // En táctil se arranca con el botón A del mando virtual
-  const startText = options?.touch
+  // En táctil se arranca con el botón A del mando virtual y se salta con la
+  // cruceta. Los textos son mayores: en un móvil vertical el canvas se ve a ~0,46×.
+  const touch = options?.touch ?? false;
+  const startText = touch
     ? "PULSA A PARA EMPEZAR"
     : "PULSA ESPACIO PARA EMPEZAR";
+  const hintText = touch ? "CRUCETA PARA SALTAR" : "FLECHAS O WASD PARA SALTAR";
+  const fontSizes = touch
+    ? { start: 26, hint: 24, time: 24 }
+    : { start: 14, hint: 10, time: 12 };
+  // Ancho reservado al rótulo TIEMPO, a la izquierda de la barra
+  const timeLabelW = touch ? 156 : 110;
   const reducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)",
   ).matches;
 
   // ── Estado ──────────────────────────────────────────────────────────────────
   const state: EngineState = createInitialState();
-  // Paleta activa: todo el render lee de aquí.
-  const colors = COLORS;
+  // Paleta activa; `setSkin` la cambia sin tocar el estado de la partida.
+  let colors = SKINS[DEFAULT_SKIN];
 
   // Último valor notificado a la plataforma: los callbacks solo se llaman
   // cuando el valor cambia, nunca en cada frame.
@@ -328,9 +338,9 @@ export const createRanariaGame: GameFactory = (
         : ratio > 0.25
           ? colors.timeMid
           : colors.timeLow;
-    const x = OX + 110;
-    const w = FIELD_W - 110;
-    text("TIEMPO", OX, OY / 2, 12, colors.text, 0, "left");
+    const x = OX + timeLabelW;
+    const w = FIELD_W - timeLabelW;
+    text("TIEMPO", OX, OY / 2, fontSizes.time, colors.text, 0, "left");
     ctx.fillStyle = colors.timeTrack;
     ctx.fillRect(x, 12, w, 16);
     ctx.save();
@@ -348,8 +358,8 @@ export const createRanariaGame: GameFactory = (
     ctx.fillStyle = colors.overlay;
     ctx.fillRect(OX, 190, FIELD_W, 180);
     text("RANARIA", cx, 236, 32, colors.frog, 18);
-    if (blinkOn(500)) text(startText, cx, 296, 14, colors.text, 8);
-    text("FLECHAS O WASD PARA SALTAR", cx, 336, 10, colors.textDim);
+    if (blinkOn(500)) text(startText, cx, 296, fontSizes.start, colors.text, 8);
+    text(hintText, cx, 336, fontSizes.hint, colors.textDim);
   }
 
   function draw() {
@@ -502,6 +512,11 @@ export const createRanariaGame: GameFactory = (
     state.inputEnabled = enabled;
   }
 
+  // El loop sigue dibujando en pausa, así que el cambio se ve en el siguiente frame.
+  function setSkin(skin: SkinId) {
+    colors = SKINS[skin] ?? SKINS[DEFAULT_SKIN];
+  }
+
   function destroy() {
     destroyed = true;
     if (rafId !== null) cancelAnimationFrame(rafId);
@@ -517,6 +532,7 @@ export const createRanariaGame: GameFactory = (
     restart,
     end,
     setInputEnabled,
+    setSkin,
     destroy,
   };
 };

@@ -53,6 +53,7 @@ export const GAME_ENGINES: Partial<Record<string, GameEngine>> = {
   },
   ranaria: {
     factory: createRanariaGame,
+    skins: ["classic", "neon", "retro"],
     touch: {
       up: { code: "ArrowUp" },
       down: { code: "ArrowDown" },
