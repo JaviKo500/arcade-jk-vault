@@ -5,6 +5,7 @@ import type {
   GameOptions,
   SkinId,
 } from "../types";
+import { createGlowCache, drawGlowText } from "../glow-cache";
 import {
   BLOCK,
   BOARD_X,
@@ -82,6 +83,8 @@ export const createCaidaGame: GameFactory = (
 
   // Paleta activa; `setSkin` la cambia sin tocar el estado de la partida.
   let colors = SKINS[DEFAULT_SKIN];
+  // Resplandores precalculados de la paleta activa
+  const glows = createGlowCache();
 
   // ── Estado ──────────────────────────────────────────────────────────────────
   const state: EngineState = createInitialState();
@@ -214,6 +217,7 @@ export const createCaidaGame: GameFactory = (
   const PANEL_PAD = 28;
   const RIGHT_X = BOARD_X + BOARD_W;
   const RIGHT_W = W - RIGHT_X;
+  const RAIL_W = 2; // grosor de los raíles del pozo
 
   function text(
     value: string,
@@ -224,17 +228,21 @@ export const createCaidaGame: GameFactory = (
     align: CanvasTextAlign = "left",
     glow = 0,
   ) {
-    ctx.save();
-    ctx.font = `${size}px ${fontFamily}`;
-    ctx.textAlign = align;
-    ctx.textBaseline = "top";
-    ctx.fillStyle = color;
-    if (glow && colors.glow) {
-      ctx.shadowColor = color;
-      ctx.shadowBlur = glow * colors.glow;
-    }
-    ctx.fillText(value, x, y);
-    ctx.restore();
+    drawGlowText(
+      glows,
+      ctx,
+      {
+        value,
+        size,
+        fontFamily,
+        color,
+        blur: glow * colors.glow,
+        align,
+        baseline: "top",
+      },
+      x,
+      y,
+    );
   }
 
   function drawPiece(piece: Piece, row: number, alpha = 1) {
@@ -290,18 +298,19 @@ export const createCaidaGame: GameFactory = (
     }
 
     // Raíles neón del pozo
-    ctx.save();
-    ctx.strokeStyle = colors.accent;
-    ctx.lineWidth = 2;
-    ctx.shadowColor = colors.accent;
-    ctx.shadowBlur = 12 * colors.glow;
-    ctx.beginPath();
-    ctx.moveTo(BOARD_X - 1, 0);
-    ctx.lineTo(BOARD_X - 1, H);
-    ctx.moveTo(RIGHT_X + 1, 0);
-    ctx.lineTo(RIGHT_X + 1, H);
-    ctx.stroke();
-    ctx.restore();
+    const color = colors.accent;
+    const rail = {
+      key: `rail:${color}`,
+      w: RAIL_W,
+      h: H,
+      color,
+      blur: 12 * colors.glow,
+    };
+    for (const x of [BOARD_X - RAIL_W, RIGHT_X])
+      glows.draw(ctx, rail, x, 0, (g) => {
+        g.fillStyle = color;
+        g.fillRect(0, 0, RAIL_W, H);
+      });
   }
 
   type Cap = { label?: string; arrow?: "left" | "right" | "up" | "down" };
@@ -584,6 +593,7 @@ export const createCaidaGame: GameFactory = (
 
   function destroy() {
     destroyed = true;
+    glows.clear();
     if (rafId !== null) cancelAnimationFrame(rafId);
     rafId = null;
     window.removeEventListener("keydown", onKeyDown);
@@ -593,6 +603,7 @@ export const createCaidaGame: GameFactory = (
   // Solo cambia la paleta: no reinicia, no toca la puntuación ni dispara callbacks.
   function setSkin(skin: SkinId) {
     colors = SKINS[skin] ?? SKINS[DEFAULT_SKIN];
+    glows.clear();
   }
 
   return {
