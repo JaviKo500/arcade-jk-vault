@@ -19,14 +19,11 @@ Esta skill es `/spec-impl` con un cierre específico para juegos. Son **tres fas
 
 ## Fase 1 — Implementación (`/spec-impl`)
 
-Invoca la skill `spec-impl` con la herramienta Skill, pasándole `$ARGUMENTS` tal cual, y sigue sus instrucciones al pie de la letra: mismos lineamientos, mismas verificaciones, mismo criterio de "terminado" (incluido marcar la spec como `Implemented`).
+Invoca la skill `spec-impl-local` con la herramienta Skill, pasándole `$ARGUMENTS` tal cual, y sigue sus instrucciones al pie de la letra: mismos lineamientos, mismas verificaciones, mismo criterio de "terminado" (incluido marcar la spec como `Implemented`).
 
+- `spec-impl-local` (`.claude/skills/spec-impl-local/`) es una copia de proyecto de `/spec-impl` (fernando-skills) sin `disable-model-invocation`: la global solo puede invocarla el usuario, así que esta skill usa la copia. Si se actualiza fernando-skills, vuelve a copiar su `SKILL.md` cambiando solo `name` y quitando ese flag.
 - No reimplementes ni resumas `/spec-impl` aquí: la fuente de verdad es esa skill.
-- **Cómo comprobar que `spec-impl` está disponible** (no te fíes solo del listado de skills de la sesión: una skill global puede no aparecer en él):
-  1. Invócala directamente con la herramienta Skill (`skill: "spec-impl"`). Si carga, está disponible: continúa.
-  2. Si la invocación falla, busca su `SKILL.md` en este orden: `.claude/skills/spec-impl/` (proyecto), `~/.claude/skills/spec-impl/` (global del usuario), `.agents/skills/spec-impl/` y `~/.agents/skills/spec-impl/`. Busca por el nombre de la **carpeta** (`**/spec-impl/SKILL.md`), no por el nombre del archivo. Si existe, léelo con Read y sigue sus instrucciones como si se hubiera invocado.
-  3. Las copias dentro de `references/` no cuentan: son material de referencia, no skills instaladas.
-- Solo si fallan los pasos 1 y 2, dilo y detente (se instala con `npx skills@latest add Klerith/fernando-skills`).
+- Si la invocación de `spec-impl-local` falla, lee `.claude/skills/spec-impl-local/SKILL.md` con Read y sigue sus instrucciones como si se hubiera invocado. Si tampoco existe, dilo y detente. No uses la `spec-impl` global como sustituto ni las copias dentro de `references/`.
 
 **Puerta de salida:** la implementación solo se considera terminada si `npm run lint` y `npm run build` pasan y el juego está registrado en `lib/games/registry.ts`. Si la implementación queda incompleta, bloqueada o con errores, **no lances ningún agente**: informa de lo que falta y termina.
 
