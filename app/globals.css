@@ -105,6 +105,11 @@ a {
   animation: gridscroll 8s linear infinite;
   opacity: 0.55;
 }
+/* En el player la rejilla se queda quieta: repintarla en cada frame le quita
+   tiempo al canvas del juego */
+body:has(.av-player) .av-bg::before {
+  animation: none;
+}
 @keyframes gridscroll {
   to {
     background-position:
@@ -1191,7 +1196,6 @@ a {
     transparent 2px 4px
   );
   pointer-events: none;
-  mix-blend-mode: multiply;
 }
 .crt-screen::before {
   content: "";
