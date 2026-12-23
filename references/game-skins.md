@@ -13,6 +13,7 @@ Leyenda: ✅ implementada y verificada · ⚠️ implementada con fallos de cont
 | `asteroids`     | ASTEROIDS     | ✅      | ✅   | ✅    | OK · peor 4.74 (retro)   | 2026-11-17      |
 | `bloque-buster` | BLOQUE BUSTER | ✅      | ✅   | ✅    | OK · peor 3.91 (clásico) | 2026-11-17      |
 | `caida`         | CAÍDA         | ✅      | ✅   | ✅    | OK · peor 3.79 (clásico) | 2026-11-17      |
+| `ranaria`       | RANARIA       | ✅      | ✅   | ✅    | OK · peor 3.19 (retro)   | 2026-12-22      |
 | `serpentina`    | SERPENTINA    | ✅      | ✅   | ✅    | OK · peor 4.58 (retro)   | 2026-11-17      |
 
 ## Notas (2026-11-16)
@@ -49,3 +50,10 @@ Leyenda: ✅ implementada y verificada · ⚠️ implementada con fallos de cont
 - Las 8 piezas (I, O, T, S, Z, J, L y la tuerca N) no se pueden separar solo por color en todos los tipos de daltonismo (ΔE mínimo óptimo ~17–23). NEÓN y RETRO añaden una **marca interior** por pieza (`marks`: lisa I/O/T/L · punto S/Z · marco J/N, estilo bloques de NES) para que los pares conflictivos (T/J/Z, I/N, O/S, S/L) queden en grupos distintos. CLÁSICO conserva bloques lisos (en deuteranopia T/J se parecen; se distinguen por forma).
 - Pieza fantasma: opacidad por skin (`ghostAlpha`: 0.2 / 0.25 / 0.35), guía decorativa; siempre ≥ 3.3:1 frente a la pieza sólida del mismo color, para que no se confunda con bloques fijados.
 - RETRO: bloques planos (`highlightAlpha: 0`), sin glow, pozo negro con rejilla azul PICO-8.
+
+## Notas (2026-12-22) — RANARIA
+
+- Reutiliza el contrato de `asteroids` sin cambios: `RanariaPalette` + `SKINS` en `lib/games/ranaria/constants.ts`, `setSkin` en el motor y `skins` en el registro.
+- Peor ratio de cada elemento contra su propio fondo: CLÁSICO 3.78 · NEÓN 4.20 · RETRO 3.19 (en las tres, tronco vs agua). Textos en canvas ≥ 6.
+- Rana sobre nenúfar: CLÁSICO 3.08 (nenúfar oscurecido a `#128f52`; antes 1.80) · NEÓN 3.29 · RETRO 3.08. Rana sobre tronco: 3.40 · 4.07 · 3.54.
+- Nenúfar a punto de hundirse (opacidad 0.7): 2.68 · 3.06 · 2.44. El desvanecimiento es el aviso de la mecánica.

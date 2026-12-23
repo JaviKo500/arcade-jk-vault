@@ -1,9 +1,26 @@
 # SPEC — Frogger: integración core del juego
 
-> **Estado:** Propuesto
+> **Estado:** Implemented
 > **Depende de:** 06-games-table-leaderboard-supabase
 > **Fecha:** 2026-05-20
 > **Objetivo:** Integrar Frogger (canvas puro, construido desde cero) como juego jugable en Arcade Vault con ID `frogger`, conectando score, vidas, nivel y game over con el HUD React y la play-page dedicada.
+
+---
+
+## Ajustes de implementación (2026-12-22)
+
+Decisiones acordadas al implementar. **Donde contradigan al resto de la spec, manda esta sección.**
+
+- **Id y nombre:** el juego se implementa como `ranaria` (RANARIA), reutilizando la fila placeholder del catálogo, no como `frogger`. Es un juego original de cruce de carretera y río con las mecánicas de esta spec; no usa el nombre ni la identidad del juego comercial. Ruta: `/games/ranaria/play`.
+- **Arquitectura:** motor en `lib/games/ranaria/` (`constants.ts`, `entities.ts`, `engine.ts`) con el contrato `GameFactory`, registrado en `lib/games/registry.ts`. No hay `components/games/FroggerGame.tsx` ni play-page propia: se usa la genérica `/games/[id]/play` con `GamePlayer` (HUD, pausa, modal y guardado).
+- **Catálogo:** migración `supabase/migrations/20261222220000_ranaria_engine.sql` con un `update` de `short_description` y `long_description` de `ranaria`. No hay `insert`; portada (`cover-rana`) y acento (`green`) no cambian.
+- **Canvas y filas:** campo de 640 × 560 (16 × 14 celdas de 40 px) centrado en el canvas fijo de 800 × 600 de la plataforma. Filas: 0 nidos, 1–6 río, 7 zona segura, 8–12 carretera, 13 inicio.
+- **HUD:** en el canvas solo se dibuja la barra de tiempo (franja superior). Puntuación, vidas y nivel los muestra el HUD de la plataforma; no hay doble HUD.
+- **Plataformas que se hunden:** nenúfares en lugar de tortugas (filas 3 y 6, grupos alternos), 3 s visibles (los últimos 0,6 s avisan) y 1,5 s hundidos.
+- **Río:** sobre una plataforma la rana se desplaza con ella (posición horizontal fraccionaria); al volver a tierra se ajusta a la rejilla. El nido se decide por el centro de la rana.
+- **Puntuación:** +10 por fila nueva hacia arriba por viaje de la rana (no se repite tras morir), +50 por nido más `segundos_restantes × 10`, +200 por ronda.
+- **Dificultad:** 25 s por rana en el nivel 1, −1 s por nivel, mínimo 12 s (los 15 s originales dejaban entre 0 y 5 s de margen a un bot). Velocidades en celdas/s (carretera 1,3–2,6; río 1,0–1,8), +15 % por nivel con tope ×2,5.
+- **Entrada:** flechas o WASD, un salto por pulsación; Espacio empieza. P/Esc pausan a través de la plataforma (`onPauseChange`). Mando táctil declarado en el registro.
 
 ---
 
@@ -103,7 +120,7 @@ No se introducen nuevas tablas ni tipos TypeScript — se reutilizan `GameRow` y
    Tipos locales (no exportados):
 
    ```ts
-   type Direction = 'up' | 'down' | 'left' | 'right';
+   type Direction = "up" | "down" | "left" | "right";
    interface Lane {
      row: number;
      speed: number;
@@ -113,7 +130,7 @@ No se introducen nuevas tablas ni tipos TypeScript — se reutilizan `GameRow` y
    interface Entity {
      col: number;
      width: number;
-     type: 'car' | 'truck' | 'log' | 'turtle';
+     type: "car" | "truck" | "log" | "turtle";
      submerged?: boolean;
    }
    interface Frog {

@@ -3613,6 +3613,46 @@ a {
   }
 }
 
+/* modal de fin en táctil: input a 16 px (iOS hace zoom al enfocar por debajo) */
+.is-touch .modal .input-row input {
+  font-size: 16px;
+}
+/* móvil en vertical: GUARDAR PUNTUACIÓN no cabe al lado del input */
+@media (max-width: 520px) {
+  .is-touch .modal .input-row {
+    flex-direction: column;
+  }
+  .is-touch .modal .input-row input {
+    flex: none;
+  }
+}
+/* móvil en horizontal: el modal cabe con la barra del navegador y, si aun así
+   falta alto, hace scroll en lugar de cortarse */
+@media (orientation: landscape) and (max-height: 480px) {
+  .is-touch .modal-bd {
+    padding: 8px;
+    overflow-y: auto;
+  }
+  .is-touch .modal {
+    margin: auto;
+    padding: 18px 22px;
+  }
+  .is-touch .modal h2 {
+    margin-bottom: 10px;
+    font-size: 18px;
+  }
+  .is-touch .modal .final {
+    margin: 8px 0 4px;
+    font-size: 28px;
+  }
+  .is-touch .modal .input-row {
+    margin: 12px 0 8px;
+  }
+  .is-touch .modal .actions {
+    margin-top: 12px;
+  }
+}
+
 /* pantalla completa del player (hooks/use-fullscreen.ts) */
 /* player táctil: sin nav ni footer, todo el alto para el juego */
 html:has(.av-player.is-touch) .av-nav,
