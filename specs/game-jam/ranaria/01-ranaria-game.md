@@ -239,7 +239,7 @@ Máximo por nivel: 5 rondas × (110 + 50 + 10 × 29) + 1.000 = 3.250, porque `fl
    - Sin registrar todavía. Compila sin usarse.
 7. **Entrada y ciclo de vida.** En `engine.ts`:
    - `keydown` en `window` con un handler con nombre. Si `inputEnabled` es `false`, sale antes del `preventDefault`.
-   - `preventDefault` en las flechas y en Espacio. `P`/`Esc` alternan la pausa en `playing`, `dead` y `levelclear`.
+   - `preventDefault` en las flechas y en Espacio. `P`/`Esc` alternan la pausa en `playing`, `dead` y `levelclear`; en `ready` solo reanudan si el juego está en pausa.
    - En `ready`, Espacio pasa a `playing`. En `playing` y sin pausa, flechas y WASD saltan; se ignora `event.repeat`.
    - `visibilitychange` pausa el juego.
    - El resto de la API: `pause`, `resume` (reinicia `lastTime`), `restart` (carriles del nivel 1, rana en la salida, nidos vacíos, score 0, 3 vidas, nivel 1, `roundTime = 30`, fase `ready`), `end`, `setInputEnabled` y `destroy` (cancela el `requestAnimationFrame` y quita `keydown` y `visibilitychange`).

@@ -193,7 +193,7 @@ La puntuación máxima posible es **2.080**: +10 por bloque, sin multiplicadores
    - Sin puntuación, vidas, nivel ni overlays de pausa, victoria o fin de partida.
 5. **Entrada y ciclo de vida.** En `engine.ts`:
    - `keydown` y `keyup` en `window`, con handlers con nombre. Si `inputEnabled` es `false`, el handler sale antes del `preventDefault`.
-   - `preventDefault` en las flechas y en Espacio. `P`/`Esc` alternan la pausa solo en `playing`.
+   - `preventDefault` en las flechas y en Espacio. `P`/`Esc` alternan la pausa solo en `playing`; en `ready` solo reanudan si el juego está en pausa.
    - En `ready`, Espacio arranca la partida. Las flechas actualizan `keys`.
    - `mousemove` en el canvas, convertido a coordenadas lógicas con `getBoundingClientRect` y limitado a `[0, W − PADDLE_W]`. Se ignora en pausa, en `gameover` o con `inputEnabled = false`.
    - `visibilitychange` pausa el juego. Al pausar, `keys` se pone a `false` para evitar teclas atascadas.

@@ -196,7 +196,7 @@ El máximo teórico, sumando 3 vidas que llenan el tablero, ronda 12,9 M y super
    - Sin puntuación, vidas, nivel ni overlays de pausa o fin de partida.
 6. **Entrada y ciclo de vida.** En `engine.ts`:
    - `keydown` en `window` con un handler con nombre. Si `inputEnabled` es `false`, sale antes del `preventDefault`.
-   - `preventDefault` en las flechas y en Espacio. `P`/`Esc` alternan la pausa en `playing`, `dead` y `waiting`.
+   - `preventDefault` en las flechas y en Espacio. `P`/`Esc` alternan la pausa en `playing`, `dead` y `waiting`; en `ready` solo reanudan si el juego está en pausa.
    - En `ready`, Espacio arranca la partida si `imageReady`.
    - Flechas y WASD: en `playing` aplican las reglas de giro y búfer; en `waiting` fijan la dirección (salvo `left`) y pasan a `playing`. Se ignoran en pausa.
    - `visibilitychange` pausa el juego.

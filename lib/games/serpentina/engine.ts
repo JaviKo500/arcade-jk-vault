@@ -424,9 +424,13 @@ export const createSerpentinaGame: GameFactory = (
 
     if (e.code === "KeyP" || e.code === "Escape") {
       const { phase } = state;
+      // En "ready" no pausan, pero sí reanudan (p. ej. tras cambiar de pestaña)
       if (
         !e.repeat &&
-        (phase === "playing" || phase === "dead" || phase === "waiting")
+        (state.paused ||
+          phase === "playing" ||
+          phase === "dead" ||
+          phase === "waiting")
       )
         togglePause();
       return;

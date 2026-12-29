@@ -355,7 +355,9 @@ export const createBloqueBusterGame: GameFactory = (
     if (!state.inputEnabled) return;
 
     if (e.code === "KeyP" || e.code === "Escape") {
-      if (!e.repeat && state.phase === "playing") togglePause();
+      // En "ready" no pausan, pero sí reanudan (p. ej. tras cambiar de pestaña)
+      if (!e.repeat && (state.paused || state.phase === "playing"))
+        togglePause();
       return;
     }
 

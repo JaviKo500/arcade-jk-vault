@@ -444,7 +444,12 @@ export const createRanariaGame: GameFactory = (
 
     if (e.code === "KeyP" || e.code === "Escape") {
       const { phase } = state;
-      if (!e.repeat && (phase === "playing" || phase === "dead")) togglePause();
+      // En "ready" no pausan, pero sí reanudan (p. ej. tras cambiar de pestaña)
+      if (
+        !e.repeat &&
+        (state.paused || phase === "playing" || phase === "dead")
+      )
+        togglePause();
       return;
     }
 
