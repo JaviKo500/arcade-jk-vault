@@ -153,11 +153,23 @@ export const createSerpentinaGame: GameFactory = (
     }
   }
 
+  // ── Redibujado ──────────────────────────────────────────────────────────────
+  // El tablero solo cambia en cada paso (8–20 por segundo) y pintar la serpiente
+  // cuesta más cuanto más larga es: entre pasos se conserva lo ya dibujado.
+  let dirty = true;
+  // Fase y destello del último dibujo: si cambian, también se redibuja
+  let drawnPhase: Phase | null = null;
+  let drawnFlash = false;
+  function invalidate() {
+    dirty = true;
+  }
+
   // ── Imagen de frutas ────────────────────────────────────────────────────────
   // Si falla, drawFruit dibuja el núcleo de respaldo y el juego sigue jugable.
   const fruitsImage = new Image();
   function onImageSettled() {
     state.imageReady = true;
+    invalidate();
   }
   fruitsImage.addEventListener("load", onImageSettled);
   fruitsImage.addEventListener("error", onImageSettled);
@@ -198,6 +210,7 @@ export const createSerpentinaGame: GameFactory = (
   }
 
   function step() {
+    invalidate();
     // Giro pendiente; el del búfer pasa a ser el del próximo paso
     if (state.nextDirection) {
       state.direction = state.nextDirection;
@@ -321,18 +334,31 @@ export const createSerpentinaGame: GameFactory = (
     text("PULSA UNA DIRECCIÓN", W / 2, 400, 12, colors.text, 6);
   }
 
+  // Tras un choque, la serpiente alterna entre `dead` y sus colores
+  function isFlashing(): boolean {
+    return (
+      state.phase === "dead" &&
+      (reducedMotion || Math.floor(state.deadTimer * 10) % 2 === 0)
+    );
+  }
+
   function draw() {
+    const { phase } = state;
+    const flash = isFlashing();
+    // "ready" y "waiting" están animadas (parpadeo y flechas): siempre se pintan
+    const animated = phase === "ready" || phase === "waiting";
+    if (!animated && !dirty && phase === drawnPhase && flash === drawnFlash)
+      return;
+    dirty = false;
+    drawnPhase = phase;
+    drawnFlash = flash;
+
     drawGrid(ctx, colors);
     drawFruit(ctx, fruitsImage, state.fruit, colors, glows);
-
-    // Tras un choque, la serpiente alterna entre magenta y sus colores
-    const flash =
-      state.phase === "dead" &&
-      (reducedMotion || Math.floor(state.deadTimer * 10) % 2 === 0);
     drawSnake(ctx, state.snake, colors, glows, flash ? colors.dead : undefined);
 
-    if (state.phase === "ready") drawStartScreen();
-    else if (state.phase === "waiting") drawWaitingHint();
+    if (phase === "ready") drawStartScreen();
+    else if (phase === "waiting") drawWaitingHint();
   }
 
   // ── Loop principal ──────────────────────────────────────────────────────────
@@ -439,6 +465,8 @@ export const createSerpentinaGame: GameFactory = (
     if (destroyed || rafId !== null) return;
     window.addEventListener("keydown", onKeyDown);
     document.addEventListener("visibilitychange", onVisibilityChange);
+    // Si el navegador descarta el canvas (p. ej. en segundo plano), vuelve vacío
+    canvas.addEventListener("contextrestored", invalidate);
     lastTime = null;
     sync();
     rafId = requestAnimationFrame(loop);
@@ -488,6 +516,7 @@ export const createSerpentinaGame: GameFactory = (
     rafId = null;
     window.removeEventListener("keydown", onKeyDown);
     document.removeEventListener("visibilitychange", onVisibilityChange);
+    canvas.removeEventListener("contextrestored", invalidate);
     fruitsImage.removeEventListener("load", onImageSettled);
     fruitsImage.removeEventListener("error", onImageSettled);
   }
@@ -496,6 +525,7 @@ export const createSerpentinaGame: GameFactory = (
   function setSkin(skin: SkinId) {
     colors = SKINS[skin] ?? SKINS[DEFAULT_SKIN];
     glows.clear();
+    invalidate();
   }
 
   return {

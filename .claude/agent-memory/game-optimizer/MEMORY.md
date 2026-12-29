@@ -9,4 +9,8 @@
 
 ## Revisiones
 
-Ninguna todavía.
+- [serpentina](serpentina.md) — 2026-12-28: corregido; solo dibuja cuando algo cambia
+
+## Lecciones
+
+- [Medir estados avanzados](medir-estados-avanzados.md) — teclas al azar insuficientes; comparar píxeles en CPU
