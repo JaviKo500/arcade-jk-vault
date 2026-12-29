@@ -1,20 +1,20 @@
 ---
 name: spec-impl-game
-description: Implementa la spec de un juego con /spec-impl y después lanza, en secuencia, los agentes skin-designer y mobile-porter sobre ese juego. Úsalo cuando se invoque /spec-impl-game o se pida implementar la spec de un juego con skins y revisión móvil incluidas.
+description: Implementa la spec de un juego con /spec-impl y después lanza, en secuencia, los agentes skin-designer, mobile-porter y game-optimizer sobre ese juego. Úsalo cuando se invoque /spec-impl-game o se pida implementar la spec de un juego con skins, revisión móvil y rendimiento incluidos.
 argument-hint: <ruta o número de la spec del juego> (p. ej. specs/12-frogger-game.md)
 ---
 
-# /spec-impl-game — Implementar la spec de un juego + skins + móvil
+# /spec-impl-game — Implementar la spec de un juego + skins + móvil + rendimiento
 
 Spec a implementar: `$ARGUMENTS`
 
-Esta skill es `/spec-impl` con un cierre específico para juegos. Son **tres fases estrictamente secuenciales**: no empieces una hasta que la anterior haya terminado.
+Esta skill es `/spec-impl` con un cierre específico para juegos. Son **cuatro fases estrictamente secuenciales**: no empieces una hasta que la anterior haya terminado.
 
 ## Fase 0 — Resolver la spec y el juego
 
 1. Si `$ARGUMENTS` está vacío, no adivines: pide la ruta o el número de la spec y termina.
 2. Localiza la spec (`specs/NN-<id>-game.md` o `specs/game-jam/<game-id>/NN-<id>-game.md`) y léela.
-3. Extrae el **`id` del juego** (el de `lib/games/<id>/` y la clave en `lib/games/registry.ts`). Lo necesitan las fases 2 y 3.
+3. Extrae el **`id` del juego** (el de `lib/games/<id>/` y la clave en `lib/games/registry.ts`). Lo necesitan las fases 2, 3 y 4.
 4. Si la spec no es de un juego (no crea ni modifica un motor en `lib/games/<id>/`), avisa de que esta skill no aplica y sugiere usar `/spec-impl` directamente. Termina.
 
 ## Fase 1 — Implementación (`/spec-impl`)
@@ -47,6 +47,17 @@ Espera a que termine y lee su informe.
 
 Si `skin-designer` falla o deja lint/build rotos, intenta dejar el proyecto compilando antes de seguir; si no es posible, no lances `mobile-porter` y repórtalo.
 
+## Fase 4 — Agente `game-optimizer`
+
+Solo cuando `mobile-porter` haya terminado, lanza el subagente `game-optimizer` (`subagent_type: "game-optimizer"`) con un prompt que incluya:
+
+- El `id` del juego.
+- Que el juego se acaba de implementar desde la spec `<ruta>`, con un resumen de lo que cambiaron `skin-designer` y `mobile-porter`.
+
+Va el último porque las skins y los textos táctiles cambian lo que se dibuja en cada frame. No ejecutes nada más mientras mide: falsearía los resultados. Espera a que termine y lee su informe.
+
+Si `mobile-porter` deja lint o build rotos, intenta arreglarlos antes; si no es posible, no lances `game-optimizer` y repórtalo.
+
 ## Cierre
 
 1. Ejecuta `npm run lint` y `npm run build` una última vez sobre el resultado final.
@@ -54,5 +65,6 @@ Si `skin-designer` falla o deja lint/build rotos, intenta dejar el proyecto comp
    - **Implementación:** qué se construyó y estado de la spec.
    - **Skins:** qué informó `skin-designer` (skins existentes/añadidas, contraste).
    - **Móvil:** qué informó `mobile-porter` (qué falló, qué corrigió, capturas).
+   - **Rendimiento:** qué informó `game-optimizer` (medidas antes y después, problemas corregidos y pendientes).
    - **Verificación:** resultado real de lint y build, y cualquier cosa pendiente.
 3. No hagas commit ni push salvo que se pida.

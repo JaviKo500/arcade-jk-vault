@@ -7,7 +7,7 @@ argument-hint: "<carpeta de references (ej. 03-tetris) o descripción breve del 
 
 # /add-game — Diseñador de specs de juegos para Arcade Vault
 
-Este skill produce **una spec**, no código. Su resultado es un archivo `specs/NN-<id>-game.md` en estado `Draft`, que después se implementa con `/spec-impl-game NN-<id>-game` (ejecuta `/spec-impl` y luego los agentes `skin-designer` y `mobile-porter` sobre el juego).
+Este skill produce **una spec**, no código. Su resultado es un archivo `specs/NN-<id>-game.md` en estado `Draft`, que después se implementa con `/spec-impl-game NN-<id>-game` (ejecuta `/spec-impl` y luego los agentes `skin-designer`, `mobile-porter` y `game-optimizer` sobre el juego).
 
 La spec describe cómo un juego (portado desde `references/` u original) pasa a ser jugable en `/games/<id>/play`, con HUD real, modal "FIN DEL JUEGO", guardado en `scores` y ranking en `/leaderboard?game=<id>`. El patrón de referencia son la SPEC 05 (`specs/05-asteroids-game.md`, port del motor) y la SPEC 06 (`specs/06-games-and-leaderboard-supabase.md`, catálogo y puntuaciones en Supabase).
 
