@@ -9,7 +9,6 @@
 | `invasores`    | INVASORES    | SHOOTER   | green   | Cañón horizontal contra oleadas infinitas de pixeles hostiles, con escudos destructibles y sonda bonus.                | **Recomendado** (sin spec: solo planificación). Placeholder sin motor en el top 6 de Home; SHOOTER solo tiene ASTEROIDS; encaja en el contrato sin cambios ni assets; puntuación determinista y muy competitiva. | 2026-11-16 |
 | `duelo-pixel`  | DUELO PIXEL  | VERSUS    | cyan    | Duelo de paletas contra la CPU por rebotar una pelota luminosa.                                                        | Alternativa — VERSUS no tiene motor, pero la puntuación contra la CPU es poco comparable y el modo a 2 jugadores choca con el guardado de un solo `player_name` (brecha multijugador).                           | 2026-11-16 |
 | `gloton`       | GLOTÓN       | ARCADE    | yellow  | Comecocos en laberinto propio con cuatro espectros perseguidores y píldora que invierte los papeles.                   | Alternativa — único acento `yellow` jugable, pero ARCADE ya tiene 2 motores y laberinto + 4 IAs es la opción más costosa; hay que vigilar no recrear un laberinto existente.                                     | 2026-11-16 |
-| `ranaria`      | RANARIA      | ARCADE    | green   | Anfibio neón cruza carriles de tráfico y un río con plataformas hasta llenar 5 nidos, con tiempo por ronda.            | Tanda 20 (ARCADE #1) — placeholder existente sin motor; carriles fijos por nivel → puntuación determinista; `hasLives: true`. Complejidad media. Diseñar carriles/estética propios.                              | 2026-11-16 |
 | `escalada`     | ESCALADA     | ARCADE    | magenta | Saltador que rebota hacia arriba por plataformas (rompibles, móviles, muelles); bordes laterales conectados.           | Tanda 20 (ARCADE #2) — nuevo; cubre magenta en ARCADE; altura máxima como score; torre con semilla fija; `hasLives: false`. Complejidad baja.                                                                    | 2026-11-16 |
 | `alunizaje`    | ALUNIZAJE    | ARCADE    | yellow  | Cápsula con gravedad y combustible que debe posarse en plataformas con multiplicador.                                  | Tanda 20 (ARCADE #3) — nuevo; terreno por nivel diseñado a mano; `hasLives: true` (3 cápsulas). Complejidad media (física + terreno poligonal).                                                                  | 2026-11-16 |
 | `caverna`      | CAVERNA      | ARCADE    | cyan    | Nave de un botón (mantener = subir) por un túnel que se estrecha y acelera, recogiendo cristales.                      | Tanda 20 (ARCADE #4) — nuevo; muy barato; túnel con semilla; `hasLives: false`. Se solapa temáticamente con `tunel` (SHOOTER): elegir uno.                                                                       | 2026-11-16 |
@@ -37,12 +36,13 @@
 
 ## ✅ Implementados
 
-| ID              | Título        | Categoría | Fecha |
-| --------------- | ------------- | --------- | ----- |
-| `asteroids`     | ASTEROIDS     | SHOOTER   | —     |
-| `caida`         | CAÍDA         | PUZZLE    | —     |
-| `bloque-buster` | BLOQUE BUSTER | ARCADE    | —     |
-| `serpentina`    | SERPENTINA    | ARCADE    | —     |
+| ID              | Título        | Categoría | Fecha      |
+| --------------- | ------------- | --------- | ---------- |
+| `asteroids`     | ASTEROIDS     | SHOOTER   | —          |
+| `caida`         | CAÍDA         | PUZZLE    | —          |
+| `bloque-buster` | BLOQUE BUSTER | ARCADE    | —          |
+| `serpentina`    | SERPENTINA    | ARCADE    | —          |
+| `ranaria`       | RANARIA       | ARCADE    | 2026-12-22 |
 
 ## ❌ Descartados
 
