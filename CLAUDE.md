@@ -14,7 +14,7 @@ Development follows Spec Driven Design via the `/spec` and `/spec-impl` commands
 npx skills@latest add Klerith/fernando-skills
 ```
 
-Specs live in `specs/NN-<slug>.md` (numbered, with a `Estado: Draft | Approved | Implemented` header and `Depende de:` links to earlier specs). Read the specs a feature depends on before touching it; when implementing one, mark it `Implemented` at the end.
+Specs live in `specs/NN-<slug>.md` (numbered, with a `Estado: Draft | Approved | Implemented` header and `Depende de:` links to earlier specs). Game jam specs live in `specs/game-jam/<game-id>/`. Read the specs a feature depends on before touching it; when implementing one, mark it `Implemented` at the end.
 
 ## Commands
 
@@ -31,21 +31,37 @@ npm run db:types      # regenerate lib/supabase/database.types.ts from the remot
 
 There is no test script configured yet.
 
-## Skills & tooling
+## Skills
 
-- Use always `/frontend-design` for designing user views.
-- `/spec` and `/spec-impl` (fernando-skills): write and implement specs. For game specs use `/spec-impl-game` instead of `/spec-impl`.
-- `/add-game` (project skill, `.claude/skills/add-game/`): generates a `specs/NN-<id>-game.md` spec (Draft) to port a game from `references/started-games/` or design one from scratch, then implement it with `/spec-impl-game`. Its `platform-contract.md` documents the real integration points (engine contract, registry, catalog, scores) — keep it in sync when that contract changes.
-- `/spec-impl-game` (project skill, `.claude/skills/spec-impl-game/`): implements a game spec by invoking `spec-impl-local` (project copy of `/spec-impl` in `.claude/skills/spec-impl-local/`, identical except it drops `disable-model-invocation` so the model can invoke it), then runs the `skin-designer`, `mobile-porter` and `game-optimizer` subagents on that game, one after the other (never in parallel). Agents are skipped if the implementation does not pass lint + build.
-- `game-planner` (subagent, `.claude/agents/game-planner.md`): decides which game fits the platform next, records each suggestion in `references/game-suggestions-todo.md` and drafts its `specs/NN-<id>-game.md` (Draft) following `/add-game`. Keeps persistent memory of past suggestions in `.claude/agent-memory/game-planner/` (commit it).
-- `game-jam` (subagent, `.claude/agents/game-jam.md`): receives the game to implement (name, genre or description), defines it for the platform and writes at least 2 complete specs (Draft, max 3) in `specs/game-jam/<game-id>/` (`01-<id>-game.md` base game + `02-…`/`03-…` expansions), shaped like specs 07–09. Persistent memory in `.claude/agent-memory/game-jam/` (commit it).
-- `skin-designer` (subagent, `.claude/agents/skin-designer.md`): receives a game id or name, checks it has at least 3 skins (`classic` default, `neon`, `retro`) and that each one passes WCAG contrast on the dark theme; if skins are missing or fail, implements them directly in code (no spec) and runs lint + build. The first game it skins defines the skin contract (`SkinId`, `setSkin`, selector in the player) the rest reuse. Persistent memory in `.claude/agent-memory/skin-designer/` (commit it).
-- `mobile-porter` (subagent, `.claude/agents/mobile-porter.md`): receives a game id/name or a site route (one target per run), checks it looks and plays well in the mobile browser (portrait and landscape) without changing desktop, using SPEC 10 (`specs/10-touch-controls-mobile.md`) as the reference, verifies with Playwright screenshots (`.playwright-screenshots/mobile-porter/`) and fixes failures directly in code (no spec), then runs lint + build. Tracks status in `references/mobile-audit.md`. Persistent memory in `.claude/agent-memory/mobile-porter/` (commit it).
-- `game-optimizer` (subagent, `.claude/agents/game-optimizer.md`): receives a game id or name (one per run), measures it in play on the production build (desktop and emulated mobile, 3 skins, 4× CPU throttling) with `.claude/scripts/measure-game.js`, looks for performance and functional problems, fixes them directly in code (no spec) without changing rules or looks, and measures again. Reference: SPEC 12 (`specs/12-game-performance.md`). Use it for existing games that feel slow or whose engine changed, and for every new game (`/spec-impl-game` already runs it last). Tracks status in `references/game-performance.md`. Persistent memory in `.claude/agent-memory/game-optimizer/` (commit it).
+Project skills (`.claude/skills/`):
+
+- `/add-game`: generates a `specs/NN-<id>-game.md` spec (Draft) to port a game from `references/started-games/` or design one from scratch. Its `platform-contract.md` documents the real integration points (engine contract, registry, catalog, scores) — keep it in sync when that contract changes.
+- `/spec-impl-game`: implements a game spec via `spec-impl-local`, then runs `skin-designer`, `mobile-porter` and `game-optimizer` on that game, one after the other (never in parallel). Agents are skipped if the implementation does not pass lint + build. Use it instead of `/spec-impl` for game specs.
+- `spec-impl-local`: project copy of `/spec-impl` that the model can invoke; used by `/spec-impl-game`.
+
+User-level skills (installed in `~/.claude/skills/`, not in this repo):
+
+- `/spec` and `/spec-impl` (fernando-skills): write and implement specs.
+- `/frontend-design`: always use it for designing user views.
 - `/msg-commit`: conventional commit message in English from staged changes. Commits follow `type(scope): message` (e.g. `feat(serpentina): ...`, `docs(spec): ...`).
-- **PostToolUse hook** (`.claude/settings.json` → `.claude/hooks/format-and-lint.mjs`): every Write/Edit runs Prettier and `eslint --fix` on the file; it exits 2 with the errors if lint errors remain, so fix them rather than ignoring the hook output.
+
+## Agents
+
+Subagents in `.claude/agents/`. For details (inputs, process, files they maintain), read the agent's definition file. Each keeps persistent memory in `.claude/agent-memory/<agent>/` (commit it).
+
+| Agent            | What it does                                           | Definition                         |
+| ---------------- | ------------------------------------------------------ | ---------------------------------- |
+| `game-planner`   | Suggests which game to add next and drafts its spec    | `.claude/agents/game-planner.md`   |
+| `game-jam`       | Turns a given game idea into 2–3 draft specs           | `.claude/agents/game-jam.md`       |
+| `skin-designer`  | Checks a game's skins and contrast, adds or fixes them | `.claude/agents/skin-designer.md`  |
+| `mobile-porter`  | Checks a game or route on mobile and fixes it          | `.claude/agents/mobile-porter.md`  |
+| `game-optimizer` | Measures a game's performance and fixes problems       | `.claude/agents/game-optimizer.md` |
+
+## Tooling
+
+- **PostToolUse hook** (`.claude/settings.json` → `.claude/hooks/format-and-lint.mjs`): every Write/Edit runs Prettier and, on JS/TS files, `eslint --fix`; it exits 2 with the errors if any remain, so fix them rather than ignoring the hook output.
 - **Supabase MCP** (`.mcp.json`) is connected to project `fvbuzwmfygecfketwpsr` — use it to inspect tables, run SQL, check advisors and logs.
-- Playwright MCP is available for visual checks; screenshots go in `.playwright-screenshots/`.
+- **Playwright MCP** (configured locally per machine, not in `.mcp.json`) is used for visual checks; screenshots go in `.playwright-screenshots/`.
 
 ## Critical: read the docs before writing code
 
@@ -74,18 +90,21 @@ Stack: Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4, Supabase (`
 
 ### Game engines (`lib/games/`)
 
-- `types.ts` defines the contract: a `GameFactory(canvas, callbacks)` returns a `GameInstance` (`start/pause/resume/restart/end/setInputEnabled/destroy`) and reports through `GameCallbacks` (`onScore/onLives/onLevel/onPauseChange/onGameOver`).
-- `registry.ts` maps `gameId → GameEngine` (`{ factory, hasLives? }`). Implemented: `asteroids`, `caida` (Tetris, `hasLives: false`), `bloque-buster` (Arkanoid), `serpentina` (Snake), `ranaria` (road-and-river crossing). Games without an engine fall back to a score simulation in `GamePlayer`.
+- `types.ts` defines the contract: a `GameFactory(canvas, callbacks, options?)` returns a `GameInstance` (`start/pause/resume/restart/end/setInputEnabled/destroy`, plus `setSkin` when the engine declares `skins`) and reports through `GameCallbacks` (`onScore/onLives/onLevel/onPauseChange/onGameOver`).
+- `registry.ts` maps `gameId → GameEngine` (`{ factory, hasLives?, skins?, touch? }`; `touch` maps the virtual gamepad buttons to key codes). Implemented: `asteroids`, `caida` (Tetris, `hasLives: false`), `bloque-buster` (Arkanoid), `serpentina` (Snake), `ranaria` (road-and-river crossing). Games without an engine fall back to a score simulation in `GamePlayer`.
+- `glow-cache.ts` caches glow sprites: use it instead of setting `shadowBlur` every frame (SPEC 12).
 - Each game lives in `lib/games/<id>/` split into `constants.ts`, `entities.ts` (+ `levels.ts` if needed) and `engine.ts` (loop, input, rendering on canvas). Static assets (sprites, sounds) go in `public/games/<id>/`.
-- `components/game-canvas.tsx` mounts the engine; `components/game-player.tsx` owns the HUD, pause, "FIN DEL JUEGO" modal and score saving.
+- `components/game-canvas.tsx` mounts the engine; `components/game-player.tsx` owns game state, pause, fullscreen, "FIN DEL JUEGO" modal and score saving, and renders `player-hud.tsx`, `skin-picker.tsx` and `touch-controls.tsx` (virtual gamepad, only on coarse pointers).
+- All engines offer the skins `classic` (default), `neon` and `retro`; the choice is stored per game in `localStorage` (`lib/skin-preference.ts`).
+- Status docs in `references/`: `implemented-games.md`, `game-suggestions-todo.md`, `game-skins.md`, `mobile-audit.md`, `game-performance.md`.
 - Original JS games used as porting sources are in `references/started-games/`; design mockups (JSX/HTML) in `references/templates/`; raw assets in `references/source-assets/`. These are reference material, not app code.
 
 ### Styling & conventions
 
 - Tailwind CSS v4, configured CSS-first: `app/globals.css` uses `@import "tailwindcss"` and defines theme tokens via `@theme inline` (no `tailwind.config.js`). PostCSS is wired through `@tailwindcss/postcss` in `postcss.config.mjs`. Most of the visual system is custom CSS classes in `globals.css` (`.pixel`, `.mono`, `.btn`, `.av-nav`, accent colors cyan/magenta/yellow/green) ported from `references/templates/styles.css`.
 - Path alias `@/*` maps to the repo root (`tsconfig.json`).
-- Shared components in `components/`, hooks in `hooks/` (e.g. `use-reveal.ts` for scroll reveal), helpers in `lib/format.ts`.
+- Shared components in `components/`, hooks in `hooks/` (`use-reveal.ts` for scroll reveal, `use-coarse-pointer.ts` for touch detection, `use-fullscreen.ts`), helpers in `lib/format.ts`.
 
 ## Environment
 
-Copy `.env.local.example` to `.env.local`: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_DB_PASSWORD`, `RESEND_API_KEY`, `CONTACT_FROM_EMAIL`, `CONTACT_TO_EMAIL`.
+Copy `.env.local.example` to `.env.local`: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_DB_PASSWORD`, `RESEND_API_KEY`, `CONTACT_FROM_EMAIL`, `CONTACT_TO_EMAIL`. Optional: `DEV_ALLOWED_ORIGINS` (comma-separated LAN origins allowed in `next dev`, e.g. to test on a phone).

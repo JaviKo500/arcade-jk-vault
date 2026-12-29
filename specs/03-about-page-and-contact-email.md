@@ -1,6 +1,6 @@
 # SPEC 03 — Página About y envío de contacto por correo
 
-> **Estado:** Approved · **Depende de:** SPEC 02 (`02-home-landing-and-nav.md` — rutas `/`, `/about` placeholder, `Nav`, `useReveal` ya implementados) · **Fecha:** 2026-09-02
+> **Estado:** Implemented · **Depende de:** SPEC 02 (`02-home-landing-and-nav.md` — rutas `/`, `/about` placeholder, `Nav`, `useReveal` ya implementados) · **Fecha:** 2026-09-02
 > **Objetivo:** Portar el contenido completo de `about.jsx` (hero de misión, highlights, formulario de contacto) a la ruta `/about` existente, reemplazando el placeholder, y conectar el formulario a un endpoint propio que envía el mensaje por correo vía Resend, con validación server-side, honeypot y rate limiting en memoria.
 
 ## Scope
@@ -37,7 +37,10 @@ type ContactRequestBody = {
 };
 
 type ContactSuccessResponse = { ok: true };
-type ContactErrorResponse = { ok: false; error: "invalid_fields" | "honeypot" | "rate_limited" | "send_failed" };
+type ContactErrorResponse = {
+  ok: false;
+  error: "invalid_fields" | "honeypot" | "rate_limited" | "send_failed";
+};
 ```
 
 ```ts
@@ -103,11 +106,11 @@ Cada paso deja el proyecto compilable y navegable con `next dev`.
 
 ## Risks
 
-| Riesgo | Mitigación |
-| --- | --- |
+| Riesgo                                                                                                                                                                 | Mitigación                                                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Rate limiting en memoria no persiste entre reinicios del servidor ni entre instancias en un despliegue serverless/multi-proceso, permitiendo bypass en esos escenarios | Documentado como limitación conocida (ver Decisions); suficiente para MVP en un solo proceso (`next dev` / `next start` simple). Migrar a un store externo si el proyecto pasa a un entorno serverless multi-instancia. |
-| Sin `RESEND_API_KEY` configurada, es fácil que el error 500 quede sin distinguirse de otros fallos reales de Resend en producción | El endpoint distingue internamente "no configurado" de "Resend rechazó el envío", pero ambos responden `send_failed` al cliente por simplicidad; el detalle real se loggea server-side (`console.error`) para debug. |
-| APIs de Next.js 16 para Route Handlers (tipos de `Request`/`Response`, forma de leer IP del cliente) distintas a versiones anteriores recordadas | Consultar `node_modules/next/dist/docs/01-app/` (sección de Route Handlers) antes de escribir `app/api/contact/route.ts`, según indica `AGENTS.md`/`CLAUDE.md`. |
+| Sin `RESEND_API_KEY` configurada, es fácil que el error 500 quede sin distinguirse de otros fallos reales de Resend en producción                                      | El endpoint distingue internamente "no configurado" de "Resend rechazó el envío", pero ambos responden `send_failed` al cliente por simplicidad; el detalle real se loggea server-side (`console.error`) para debug.    |
+| APIs de Next.js 16 para Route Handlers (tipos de `Request`/`Response`, forma de leer IP del cliente) distintas a versiones anteriores recordadas                       | Consultar `node_modules/next/dist/docs/01-app/` (sección de Route Handlers) antes de escribir `app/api/contact/route.ts`, según indica `AGENTS.md`/`CLAUDE.md`.                                                         |
 
 ## What is **not** in this spec
 

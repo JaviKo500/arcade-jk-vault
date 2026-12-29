@@ -1,6 +1,6 @@
 # SPEC 02 — Home landing y navegación
 
-> **Estado:** Approved · **Depende de:** `01-mvp-visual-screens` (rutas `/`, `/games/[id]`, `/auth`, `/leaderboard`, `Nav`, sesión ya implementados) · **Fecha:** 2026-08-24
+> **Estado:** Implemented · **Depende de:** `01-mvp-visual-screens` (rutas `/`, `/games/[id]`, `/auth`, `/leaderboard`, `Nav`, sesión ya implementados) · **Fecha:** 2026-08-24
 > **Objetivo:** Portar la nueva landing `home.jsx` como la ruta `/`, actualizar `Nav` al layout de 4 links (`nav.jsx`: Inicio, Biblioteca, Salón de la Fama, Acerca de), mover el catálogo actual de Biblioteca de `/` a `/games`, y crear una ruta `/about` mínima tipo placeholder para que el link "Acerca de" funcione sin implementar el contenido completo de `about.jsx`.
 
 ## Scope
@@ -34,7 +34,7 @@ export type RecentScoreEntry = {
   player: string;
   game: string;
   score: number;
-  timeAgo: string;      // ya formateado, ej. "hace 2 min"
+  timeAgo: string; // ya formateado, ej. "hace 2 min"
   accent: ActivityAccent;
 };
 
@@ -107,8 +107,8 @@ Cada paso deja el proyecto compilable y navegable con `next dev`.
 
 ## Risks
 
-| Riesgo | Mitigación |
-| --- | --- |
-| Otros lugares del código (fuera de los ya identificados) siguen asumiendo que `/` es el catálogo Biblioteca | Buscar todas las referencias a `Link href="/"` y a `navigate`/`router.push("/")` en el proyecto antes de dar el paso 2 por cerrado, no solo el botón "Volver al vault" ya detectado. |
-| Colisión de nombres de clases CSS entre los estilos nuevos de Home (`home-*`, `stat-*`, etc.) y clases ya existentes en `globals.css` | Antes de portar el bloque de estilos, diffear contra las clases ya presentes en `globals.css` y no duplicar/sobreescribir selectores compartidos (`.btn`, `.pixel`, `neon-*`). |
-| APIs de Next.js 16 distintas a las recordadas de versiones anteriores, especialmente al mover `page.tsx` de `/` a `/games` (rutas, metadata, tipos generados `PageProps`/`LayoutProps`) | Consultar `node_modules/next/dist/docs/01-app/` antes de escribir cada ruta nueva o movida, según indica `AGENTS.md`/`CLAUDE.md`. |
+| Riesgo                                                                                                                                                                                  | Mitigación                                                                                                                                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Otros lugares del código (fuera de los ya identificados) siguen asumiendo que `/` es el catálogo Biblioteca                                                                             | Buscar todas las referencias a `Link href="/"` y a `navigate`/`router.push("/")` en el proyecto antes de dar el paso 2 por cerrado, no solo el botón "Volver al vault" ya detectado. |
+| Colisión de nombres de clases CSS entre los estilos nuevos de Home (`home-*`, `stat-*`, etc.) y clases ya existentes en `globals.css`                                                   | Antes de portar el bloque de estilos, diffear contra las clases ya presentes en `globals.css` y no duplicar/sobreescribir selectores compartidos (`.btn`, `.pixel`, `neon-*`).       |
+| APIs de Next.js 16 distintas a las recordadas de versiones anteriores, especialmente al mover `page.tsx` de `/` a `/games` (rutas, metadata, tipos generados `PageProps`/`LayoutProps`) | Consultar `node_modules/next/dist/docs/01-app/` antes de escribir cada ruta nueva o movida, según indica `AGENTS.md`/`CLAUDE.md`.                                                    |
